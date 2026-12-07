@@ -24,7 +24,7 @@ jobs:
           test -f fonts/ladx-glyphs.bin
           python3 tools/check_cn_fonts.py
       - name: Build 3DSX
-        run: make -f Makefile.3ds -j2
+        run: make -f Makefile.3ds -j4
       - name: Check header and name artifact
         run: |
           test "$(od -An -N4 -t x1 ladxhd3ds.3dsx | tr -d ' \n')" = 33445358

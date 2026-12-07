@@ -65,23 +65,23 @@ int itemCount(const char* k) {
     return it ? it->Count : 0;
 }
 
-// Compact UI labels, independent of the HD pickup dialogue.
+// Short labels using the HD Chinese pickup names (dialog_chn.lng).
 const char* itemName(const std::string& k) {
     static const char* const names[][2] = {
-        {"sword1", "剑"}, {"sword2", "剑 Lv.2"}, {"shield", "盾"}, {"mirrorShield", "镜盾"},
-        {"feather", "羽毛"}, {"stonelifter", "力量手镯"}, {"stonelifter2", "力量手镯 Lv.2"},
-        {"pegasusBoots", "飞马靴"}, {"shovel", "铲子"}, {"magicRod", "魔法杖"}, {"hookshot", "钩索"},
-        {"boomerang", "回旋镖"}, {"ocarina", "陶笛"}, {"bow", "弓"}, {"bomb", "炸弹"}, {"powder", "魔法粉"},
-        {"flippers", "脚蹼"}, {"potion", "药水"}, {"toadstool", "催眠蘑菇"},
+        {"sword1", "剑"}, {"sword2", "可湖霖之剑"}, {"shield", "盾"}, {"mirrorShield", "镜盾"},
+        {"feather", "洛克鸟的羽毛"}, {"stonelifter", "力量手镯"}, {"stonelifter2", "强力手镯"},
+        {"pegasusBoots", "天马之鞋"}, {"shovel", "铁铲"}, {"magicRod", "魔术杖"}, {"hookshot", "钩索"},
+        {"boomerang", "回旋镖"}, {"ocarina", "陶笛"}, {"bow", "弓箭组合"}, {"bomb", "炸弹"}, {"powder", "魔法粉"},
+        {"flippers", "灯鱼怪蛙鞋"}, {"potion", "秘密药品"}, {"toadstool", "酣睡菇"},
     };
     for (auto& n : names) if (k == n[0]) return n[1];
     return nullptr;
 }
 
-const char* const kInstrument[8] = {"满月大提琴", "海螺号", "海百合铃", "海浪竖琴",
-                                    "风之马林巴", "珊瑚三角铁", "黄昏风琴", "雷鸣鼓"};
-const char* const kTrade[14] = {"耀西玩偶", "缎带", "狗粮", "香蕉", "木棍", "蜂巢", "菠萝",
-                                "木槿花", "信", "扫帚", "鱼钩", "项链", "鳞片", "放大镜"};
+const char* const kInstrument[8] = {"满月小提琴", "海螺号角", "海百合铃铛", "浪涛竖琴",
+                                    "暴风马林巴琴", "珊瑚三角铁", "夕静风琴", "远雷鼓"};
+const char* const kTrade[14] = {"耀西娃娃", "缎带", "狗粮", "香蕉", "棒子", "蜂巢", "凤梨",
+                                "朱槿", "山羊的信", "扫把", "钓钩", "项链", "人鱼鳞片", "透视镜"};
 
 const char* const kTradeKey[14] = {"trade0", "trade1", "trade2", "trade3", "trade4", "trade5", "trade6",
                                    "trade7", "trade8", "trade9", "trade10", "trade11", "trade12", "trade13"};
@@ -384,7 +384,7 @@ void jName(int k, Fmt& f) {
     char b[96] = "";
     if (k == J_HEART) { int n = itemCount("heartMeter"); key += n; std::snprintf(b, sizeof b, "心之碎片 %d/4", n); }
     else if (k == J_SHELL) { int n = itemCount("shell"); key += n; std::snprintf(b, sizeof b, "秘密贝壳 %d", n); }
-    else if (k == J_LEAVES) { int n = itemCount("goldLeaf"); key += n; std::snprintf(b, sizeof b, "黄金叶 %d/5", n); }
+    else if (k == J_LEAVES) { int n = itemCount("goldLeaf"); key += n; std::snprintf(b, sizeof b, "黄金叶子 %d/5", n); }
     else if (k == J_SONGS) {
         int n = 0; for (int s = 0; s < 3; ++s) if (songKnown(s)) ++n;
         key += n; std::snprintf(b, sizeof b, "曲目 %d/3", n);
@@ -395,9 +395,14 @@ void jName(int k, Fmt& f) {
     } else if (k == J_KEYS) {
         int n = 0; for (int i = 0; i < 5; ++i) if (hasItem(gm, kDKey[i])) ++n;
         key += n; std::snprintf(b, sizeof b, "迷宫钥匙 %d/5", n);
-    } else if (k == J_MEDICINE) { bool g = hasItem(gm, "potion"); key += g; std::snprintf(b, sizeof b, "%s", g ? "药水" : "尚未获得"); }
-    else if (k == J_TRADE) { int t = tradeIndex(); key += t + 1; std::snprintf(b, sizeof b, "%s", t >= 0 ? kTrade[t] : "尚未获得"); }
-    else if (k == J_FLIPPERS) { bool g = hasItem(gm, "flippers"); key += g; std::snprintf(b, sizeof b, "%s", g ? "脚蹼" : "尚未获得"); }
+    } else if (k == J_MEDICINE) { bool g = hasItem(gm, "potion"); key += g; std::snprintf(b, sizeof b, "%s", g ? itemName("potion") : "尚未获得"); }
+    else if (k == J_TRADE) {
+        int t = tradeIndex();
+        bool uncensored = t == 11 && GameSettings::Uncensored;
+        key += t + 1 + (uncensored ? 16 : 0);
+        std::snprintf(b, sizeof b, "%s", t < 0 ? "尚未获得" : uncensored ? "粉色胸罩" : kTrade[t]);
+    }
+    else if (k == J_FLIPPERS) { bool g = hasItem(gm, "flippers"); key += g; std::snprintf(b, sizeof b, "%s", g ? itemName("flippers") : "尚未获得"); }
     if (!fvalid(f, key)) fset(f, key, managed(b));
 }
 

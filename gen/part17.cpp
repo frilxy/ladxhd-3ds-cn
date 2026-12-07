@@ -3445,14 +3445,22 @@ auto ::ProjectZ::InGame::Overlay::Sequences::ShrineSequence::Update() -> void {
     }
 }
 
+namespace dual { extern int g_textScale; }
+
 namespace {
 bool useChineseDialog() {
     auto* lang = ::ProjectZ::Game1::LanguageManager;
     return lang && ::System::String::op_Equality(lang->CurrentLanguageCode, __S(56));
 }
 
+// CN sizes are native pixels, not a 2x enlargement of the normal face.
+int chineseDialogPx() { return ::dual::g_textScale > 1 ? 16 : 12; }
 int dialogLineHeight() {
-    return useChineseDialog() ? ::ProjectZ::InGame::Graphics::DrawHelper::get_LineSpacing() : ::ProjectZ::InGame::Graphics::Resources::GameFontHeight;
+    return useChineseDialog() ? chineseDialogPx() : ::ProjectZ::InGame::Graphics::Resources::GameFontHeight;
+}
+
+::Microsoft::Xna::Framework::Vector2 measureDialog(::System::String* text) {
+    return useChineseDialog() ? ::cn::measure(text, chineseDialogPx()) : ::ProjectZ::InGame::Graphics::DrawHelper::MeasureString(text);
 }
 
 // Chinese line breaking needs the same advances as rendering, including mixed ASCII.
@@ -3606,7 +3614,7 @@ auto ::ProjectZ::InGame::Overlay::TextboxOverlay::Update() -> void {
             int32_t i = 0;
             for (; (i < this->_choices->get_Length()); (i++))
             {
-                int32_t width = static_cast<int32_t>((((::ProjectZ::InGame::Graphics::DrawHelper::MeasureString(::System::String::Concat(::System::String::Concat(__S(0), this->_choices->at(i)), __S(0)))).X + 8.0f) * this->_uiScale));
+                int32_t width = static_cast<int32_t>((((measureDialog(this->_choices->at(i))).X + 8.0f) * this->_uiScale));
                 if ((this->_choiceWidth < width))
                 {
                     (this->_choiceWidth = width);
@@ -3668,8 +3676,7 @@ auto ::ProjectZ::InGame::Overlay::TextboxOverlay::DrawTop(::Microsoft::Xna::Fram
         if (useChineseDialog()) {
             Rectangle clip = this->DialogBoxTextBox;
             clip.Y = static_cast<int32_t>(textY);
-            ::MonoGame::Extended::BitmapFonts::BitmapFontExtensions::DrawString(spriteBatch,
-                ::ProjectZ::InGame::Graphics::Resources::get_ChinaFont(), text, pos, color, 0.0f,
+            ::cn::draw(spriteBatch, text, pos, color, chineseDialogPx(), 0.0f,
                 Vector2::get_Zero(), Vector2(this->_uiScale), ::Microsoft::Xna::Framework::Graphics::SpriteEffects::None, 0.0f,
                 ::System::Nullable<Rectangle>(clip));
         } else {
@@ -3695,11 +3702,16 @@ auto ::ProjectZ::InGame::Overlay::TextboxOverlay::DrawTop(::Microsoft::Xna::Fram
             int32_t i = 0;
             for (; (i < this->_choices->get_Length()); (i++))
             {
-                ::Microsoft::Xna::Framework::Vector2 textSize = ::ProjectZ::InGame::Graphics::DrawHelper::MeasureString(this->_choices->at(i));
+                ::Microsoft::Xna::Framework::Vector2 textSize = measureDialog(this->_choices->at(i));
                 ::Microsoft::Xna::Framework::Color color = ::Microsoft::Xna::Framework::Color::Lerp(this->_fontColor, this->_backgroundColor, (this->_textboxChoice->at(i)).SelectionPercentage);
                 float posX = (static_cast<float>(((this->_textboxBackgroundChoice->at(i)->Rectangle).X + ((this->_textboxBackgroundChoice->at(i)->Rectangle).Width / 2))) - (((textSize).X * this->_uiScale) / 2.0f));
                 float posY = ((static_cast<float>(((this->_textboxBackgroundChoice->at(i)->Rectangle).Y + ((this->_textboxBackgroundChoice->at(i)->Rectangle).Height / 2))) - (((textSize).Y * this->_uiScale) / 2.0f)) + this->_uiScale);
-                ::ProjectZ::InGame::Graphics::DrawHelper::DrawString_SpriteBatch_s_Vector2_Color_f_Vector2_f_SpriteEffects_f(spriteBatch, this->_choices->at(i), ::Microsoft::Xna::Framework::Vector2(static_cast<float>(static_cast<int32_t>(posX)), static_cast<float>(static_cast<int32_t>(posY))), ((color * this->_currentOpacity) * (this->_textboxChoice->at(i)).Percentage), 0.0f, ::Microsoft::Xna::Framework::Vector2::get_Zero(), this->_uiScale, static_cast<::Microsoft::Xna::Framework::Graphics::SpriteEffects>(0), 0.0f);
+                const Vector2 pos(static_cast<float>(static_cast<int32_t>(posX)), static_cast<float>(static_cast<int32_t>(posY)));
+                const Color tint = (color * this->_currentOpacity) * this->_textboxChoice->at(i).Percentage;
+                if (useChineseDialog()) ::cn::draw(spriteBatch, this->_choices->at(i), pos, tint, chineseDialogPx());
+                else ::ProjectZ::InGame::Graphics::DrawHelper::DrawString_SpriteBatch_s_Vector2_Color_f_Vector2_f_SpriteEffects_f(
+                    spriteBatch, this->_choices->at(i), pos, tint, 0.0f, Vector2::get_Zero(), this->_uiScale,
+                    ::Microsoft::Xna::Framework::Graphics::SpriteEffects::None, 0.0f);
             }
         }
     }
@@ -3894,8 +3906,12 @@ auto ::ProjectZ::InGame::Overlay::TextboxOverlay::ChoiceUpdate() -> void {
     }
 }
 
-namespace dual { extern int g_textScale; }   // 3DS port (hand edit) [textsize]
 auto ::ProjectZ::InGame::Overlay::TextboxOverlay::ResolutionChange() -> void {
+    if (useChineseDialog()) {
+        this->_uiScale = 1.0f;
+        this->SetUpDialogBox();
+        return;
+    }
     if ((this->textbox_scale > 0.0f))
     {
         (this->_uiScale = this->textbox_scale);
@@ -3916,8 +3932,7 @@ auto ::ProjectZ::InGame::Overlay::TextboxOverlay::SetUpDialogBox() -> void {
     (this->_dialogBoxWidth = ((((this->_letterSize).X * this->MaxCharacters) + this->_paddingLeft) + this->_paddingRight));
     (this->_dialogBoxHeight = (((this->_letterSize).Y * this->MaxLines) + (this->_paddingV * 2)));
     if (useChineseDialog()) {
-        // A 16 px glyph cannot use the old count-based width. Preserve the original
-        // nominal 8 px-per-cell box, capped to the actual screen at 1x/2x.
+        // Keep the nominal 8 px-per-cell box width; wrap using native CN advances.
         const int padding = this->_paddingLeft + this->_paddingRight;
         const int screenWidth = ::ProjectZ::Game1::WindowWidth;
         const int maxWidth = screenWidth > 0 ? static_cast<int>((screenWidth - 16) / std::max(1.0f, this->_uiScale)) : 208 + padding;
@@ -3940,7 +3955,7 @@ auto ::ProjectZ::InGame::Overlay::TextboxOverlay::StartDialog(::System::String* 
     (this->_skipToEnd = false);
     (this->_scrollSpeed = 20);
     (this->_textScrollCounter = 0.0f);
-    if (useChineseDialog()) this->SetUpDialogBox();
+    if (useChineseDialog()) this->ResolutionChange();
     (this->_strFullText = this->SetUpString(dialogText));
     (this->_textOffsetY = this->CalculateTextOffsetY(this->_strFullText));
     (this->_strDialog = __S(0));
@@ -3964,7 +3979,7 @@ auto ::ProjectZ::InGame::Overlay::TextboxOverlay::StartChoice(::System::String* 
     (this->_scrollSpeed = 20);
     (this->_textScrollCounter = 0.0f);
     (this->_choiceKey = choiceKey);
-    if (useChineseDialog()) this->SetUpDialogBox();
+    if (useChineseDialog()) this->ResolutionChange();
     (this->_strFullText = this->SetUpString(choiceText));
     (this->_textOffsetY = this->CalculateTextOffsetY(this->_strFullText));
     (this->_choices = choices);

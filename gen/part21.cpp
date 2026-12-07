@@ -2,6 +2,7 @@
 #include "types_impl.h"
 #include <cstdio>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 // ---- CDynamicEffectInstance.cs
@@ -4008,14 +4009,59 @@ auto ::ProjectZ::InGame::Things::Language::LoadFile(::System::Collections::Gener
     }
 }
 
+namespace {
+// Keep the HD translation and mods intact. Amend only the known PC control
+// clauses for these keys; other language entries, story lines and tags stay intact.
+::System::String* applyDualScreenControls(::System::String* key, ::System::String* value, bool chinese) {
+    if (!value) return value;
+    struct Clause { const char16_t* key; const char16_t* original; const char16_t* replacement; };
+    static constexpr Clause zh[] = {
+        {u"dmap", u"按下[START]键查看地图画面吧！", u"用[SELECT]切到下屏的地图页吧！"},
+        {u"heartMeter", u"按下[START]键打开道具画面\\n\\n就可以确认了喔！", u"用[SELECT]切到下屏的旅程页\\n\\n就可以确认了喔！"},
+        {u"npc05_2", u"可以先后按下[START]和[SELECT]键\\n\\n来打开地图。", u"可以用[SELECT]切到下屏的地图页。"},
+        {u"book1_1", u"按下[START]键即可在道具画面\\n\\n查看持有的道具。", u"用[SELECT]切到下屏的道具页，\\n\\n就能查看持有的道具。"},
+        {u"book1_1", u"在道具画面中可以把喜欢的道具\\n\\n设置在按键上。", u"把道具拖到下屏的按键上，\\n\\n就能装备到对应的按键。"},
+        {u"book2_1", u"先后按下[START]和[SELECT]键就能在地图画面\\n\\n查看岛上的地图。", u"用[SELECT]切到下屏的地图页，\\n\\n就能查看岛上的地图。"},
+        {u"book2_1", u"按下[CONFIRM]键可以看到\\n\\n更多信息和回顾冒险历程。", u"点一下去过的地点，\\n\\n就能在下屏看到地名。"},
+    };
+    static constexpr Clause en[] = {
+        {u"dmap", u"Press the [START] Button to look at it!", u"Use [SELECT] to cycle to Map on the touch screen!"},
+        {u"heartMeter", u"Press [START] to open the Subscreen to see.", u"Use [SELECT] to cycle to Journey on the touch screen."},
+        {u"goldLeaf", u"Press [START] to see how many you've collected!", u"Use [SELECT] to cycle to Journey and check how many you have!"},
+        {u"npc05_2", u"press [START] then [SELECT] to look at the island map", u"use [SELECT] to cycle to Map on the touch screen"},
+        {u"book1_1", u"You can select your favorite item for the four face Buttons or L and R Buttons on the Sub-Screen.", u"Use [SELECT] to cycle to Items. Drag an item onto a touch-screen button to equip it."},
+        {u"book2_1", u"You can see an island map by pressing the [START] then [SELECT] Buttons.", u"Use [SELECT] to cycle to Map on the touch screen."},
+        {u"book2_1", u"Move the cursor and press the [CONFIRM] Button to get more information about an area, or to replay the message you got there", u"Tap a visited place to see its name"},
+    };
+    auto replace = [&](const auto& clauses) {
+        for (const auto& c : clauses) {
+            if (key->s != c.key) continue;
+            std::u16string_view original(c.original);
+            auto pos = value->s.find(original);
+            if (pos == std::u16string::npos) continue;
+            auto text = value->s;
+            text.replace(pos, original.size(), c.replacement);
+            value = ::System::String::New(std::move(text));
+        }
+    };
+    if (chinese) replace(zh);
+    else replace(en);
+    return value;
+}
+} // namespace
+
 auto ::ProjectZ::InGame::Things::Language::GetString(::System::String* strKey, ::System::String* defaultString, bool skipReplaceTag, bool forceEnglish) -> ::System::String* {
     if (::System::String::op_Equality(strKey, static_cast<::System::String*>(nullptr)))
     {
         return __S(561);
     }
     ::System::String* value{};
-    if ((this->get_Strings()->TryGetValue(strKey, value) && (!forceEnglish)))
+    if (!forceEnglish && this->get_Strings()->TryGetValue(strKey, value))
     {
+        if (this->CurrentLanguageCode) {
+            const auto& code = this->CurrentLanguageCode->s;
+            if (code == u"chn" || code == u"eng") value = applyDualScreenControls(strKey, value, code == u"chn");
+        }
         if ((!skipReplaceTag))
         {
             (value = ::ProjectZ::Game1::LanguageManager->ReplacePlaceholderTag(value));
@@ -4024,6 +4070,7 @@ auto ::ProjectZ::InGame::Things::Language::GetString(::System::String* strKey, :
     }
     if (this->_languageStrings->at(0)->TryGetValue(strKey, value))
     {
+        value = applyDualScreenControls(strKey, value, false);
         if ((!skipReplaceTag))
         {
             (value = ::ProjectZ::Game1::LanguageManager->ReplacePlaceholderTag(value));

@@ -1224,7 +1224,10 @@ struct AchievementOverlay : public virtual ::System::Object {
     ::Microsoft::Xna::Framework::Graphics::Texture2D* _icon{};
     ::System::String* _prefixText{};
     ::System::String* _titleText{};
-    ::ProjectZ::Base::UI::UiRectangle* _background{};
+    ::System::String* _visibleTitle{};
+    int _prefixWidth{};
+    int _titleWidth{};
+    int _titleBudget{-1};
     ::Microsoft::Xna::Framework::Rectangle _boxRect{};
     float _alpha{};
     ::Microsoft::Xna::Framework::Color _backgroundColor{};
@@ -1247,10 +1250,9 @@ struct AchievementOverlay : public virtual ::System::Object {
     static void Push(int32_t index_);
     bool TryStartNext();
     void Update();
-    void HideBackground();
     void Draw(::Microsoft::Xna::Framework::Graphics::SpriteBatch* spriteBatch);
-    ::System::String* EllipsizedTitle();
-    void __trace() override { ::System::gc_mark(this->_icon); ::System::gc_mark(this->_prefixText); ::System::gc_mark(this->_titleText); ::System::gc_mark(this->_background); }
+    void FitTitle(int width);
+    void __trace() override { ::System::gc_mark(this->_icon); ::System::gc_mark(this->_prefixText); ::System::gc_mark(this->_titleText); ::System::gc_mark(this->_visibleTitle); }
     ::System::Type* GetType() override { return ::System::TypeOf<::ProjectZ::InGame::Overlay::AchievementOverlay>(); }
 }; }
 

@@ -1,5 +1,8 @@
 // Generated. Do not edit.
 #include "types_impl.h"
+#include "cn_font.h"
+#include <algorithm>
+#include <cmath>
 // ---- Cartridge.cs
 auto ::GBSPlayer::Cartridge::Init() -> void {
     (this->SelectedRomBank = ((uint8_t)1));
@@ -2807,6 +2810,27 @@ auto ::ProjectZ::InGame::Interface::InterfaceButton::Draw(::Microsoft::Xna::Fram
 }
 
 // ---- AchievementOverlay.cs
+namespace {
+constexpr int kToastPrefixPx = 10;
+constexpr int kToastTitlePx = 12;
+constexpr int kToastHeight = 26;
+constexpr int kToastIconSize = 18;
+constexpr int kToastTextX = 27;
+constexpr int kToastRightPad = 5;
+
+bool achievementToastEnabled() {
+    return !::ProjectZ::InGame::Things::GameSettings::HideAchievement;
+}
+
+bool achievementDialogVisible() {
+    const auto* game = ::ProjectZ::Game1::GameManager;
+    const auto* overlay = game ? game->InGameOverlay : nullptr;
+    const auto* dialog = overlay ? overlay->TextboxOverlay : nullptr;
+    // IsOpen catches the first frame; opacity also covers the close animation.
+    return dialog && (dialog->IsOpen || dialog->_currentOpacity > 0.0f);
+}
+}
+
 auto ::ProjectZ::InGame::Overlay::AchievementOverlay::__ctor() -> ::ProjectZ::InGame::Overlay::AchievementOverlay* {
     this->_state = ::ProjectZ::InGame::Overlay::AchievementOverlay_ToastState::Idle;
     this->_prefixText = __S(0);
@@ -2828,8 +2852,6 @@ auto ::ProjectZ::InGame::Overlay::AchievementOverlay::__ctor() -> ::ProjectZ::In
     ::ProjectZ::InGame::Things::ModFile::Parse(modFile, static_cast<::System::Object*>(this));
     (this->_backgroundColor = (::Microsoft::Xna::Framework::Color(this->custom_toast_red, this->custom_toast_grn, this->custom_toast_blu) * this->custom_toast_alpha));
     (this->_titleColor = ::Microsoft::Xna::Framework::Color(this->custom_title_red, this->custom_title_grn, this->custom_title_blu));
-    (this->_background = ([&]() -> ::ProjectZ::Base::UI::UiRectangle* { auto __t1 = (::System::gc_alloc<::ProjectZ::Base::UI::UiRectangle>())->__ctor(::Microsoft::Xna::Framework::Rectangle::get_Empty(), __S(54), __S(55), ::Microsoft::Xna::Framework::Color::get_Transparent(), ::Microsoft::Xna::Framework::Color::get_Transparent(), static_cast<::System::Delegate<void(::ProjectZ::Base::UI::UiElement*)>*>(nullptr)); (__t1->Radius = 2.0f); (__t1->IsHudElement = true); return __t1; }()));
-    ::ProjectZ::Game1::UiManager->AddElement(static_cast<::ProjectZ::Base::UI::UiElement*>(this->_background), false);
     return this;
 }
 
@@ -2854,124 +2876,123 @@ auto ::ProjectZ::InGame::Overlay::AchievementOverlay::TryStartNext() -> bool {
             (index_ = ::ProjectZ::InGame::Overlay::AchievementOverlay::_pending->Dequeue());
         }
     }
-    bool forceEnglish = ::System::String::op_Equality(::ProjectZ::Game1::LanguageManager->CurrentLanguageCode, __S(56));
-    (this->_icon = ::ProjectZ::InGame::Graphics::Resources::GetTexture(::System::String::Concat(::System::String::Concat(__S(57), ::System::ToStr(index_)), __S(58))));
-    (this->_titleText = ::ProjectZ::Game1::LanguageManager->GetString(::System::String::Concat(__S(59), ::System::ToStr(index_)), __S(38), false, forceEnglish));
-    (this->_prefixText = ::System::String::Concat(::ProjectZ::Game1::LanguageManager->GetString(__S(60), __S(38), false, false), __S(61)));
-    (this->_state = ::ProjectZ::InGame::Overlay::AchievementOverlay_ToastState::SlideIn);
-    (this->_counter = 0.0f);
+    auto* language = ::ProjectZ::Game1::LanguageManager;
+    auto* id = ::System::ToStr(index_);
+    this->_icon = ::ProjectZ::InGame::Graphics::Resources::GetTexture(::System::String::Concat(::System::String::Concat(__S(57), id), __S(58)));
+    this->_titleText = language->GetString(::System::String::Concat(__S(59), id), __S(38), false, false);
+    const bool chinese = ::System::String::op_Equality(language->CurrentLanguageCode, __S(56));
+    this->_prefixText = chinese ? ::System::String::New(u"成就解锁：")
+        : ::System::String::Concat(language->GetString(__S(60), __S(38), false, false), __S(61));
+    this->_prefixWidth = static_cast<int>(::cn::measure(this->_prefixText, kToastPrefixPx).X);
+    this->_titleBudget = -1;
+    this->_state = AchievementOverlay_ToastState::SlideIn;
+    this->_counter = 0.0f;
     return true;
 }
 
-auto ::ProjectZ::InGame::Overlay::AchievementOverlay::Update() -> void {
-    if (((this->_state == ::ProjectZ::InGame::Overlay::AchievementOverlay_ToastState::Idle) && (!this->TryStartNext())))
-    {
-        this->HideBackground();
+void ::ProjectZ::InGame::Overlay::AchievementOverlay::FitTitle(int width) {
+    if (this->_titleBudget == width) return;
+    this->_titleBudget = width;
+    this->_visibleTitle = this->_titleText;
+    this->_titleWidth = static_cast<int>(::cn::measure(this->_titleText, kToastTitlePx).X);
+    if (this->_titleWidth <= width) return;
+
+    constexpr char16_t ellipsis = u'…';
+    const int ellipsisWidth = static_cast<int>(::cn::advance(ellipsis, kToastTitlePx));
+    if (width < ellipsisWidth) {
+        this->_visibleTitle = __S(0);
+        this->_titleWidth = 0;
         return;
     }
-    if ((!this->custom_toast_show))
-    {
-        (this->_state = ::ProjectZ::InGame::Overlay::AchievementOverlay_ToastState::Idle);
-        {
-            ::System::Lock __lock3(::ProjectZ::InGame::Overlay::AchievementOverlay::_pending);
-            {
-                ::ProjectZ::InGame::Overlay::AchievementOverlay::_pending->Clear();
-            }
+    const auto& source = this->_titleText->s;
+    size_t end = 0;
+    int used = 0;
+    while (end < source.size()) {
+        size_t next = end + 1;
+        char16_t ch = source[end];
+        if (ch >= 0xd800 && ch <= 0xdbff && next < source.size() && source[next] >= 0xdc00 && source[next] <= 0xdfff) {
+            ++next;
+            ch = u'\ufffd';
         }
-        this->HideBackground();
+        const int advance = static_cast<int>(::cn::advance(ch, kToastTitlePx));
+        if (used + advance + ellipsisWidth > width) break;
+        used += advance;
+        end = next;
+    }
+    while (end > 0 && (source[end - 1] == u' ' || source[end - 1] == u'　')) {
+        used -= static_cast<int>(::cn::advance(source[--end], kToastTitlePx));
+    }
+    this->_visibleTitle = ::System::String::New(source.substr(0, end) + ellipsis);
+    this->_titleWidth = used + ellipsisWidth;
+}
+
+void ::ProjectZ::InGame::Overlay::AchievementOverlay::Update() {
+    using State = AchievementOverlay_ToastState;
+    // The option cancels both the active banner and any unseen notifications.
+    // Achievement recording and the separate sound option remain independent.
+    if (!this->custom_toast_show || !achievementToastEnabled()) {
+        this->_state = State::Idle;
+        this->_counter = 0.0f;
+        ::System::Lock lock(_pending);
+        _pending->Clear();
         return;
     }
-    (this->_counter += ::ProjectZ::Game1::DeltaTime);
-    switch (this->_state)
-    {
-    case ::ProjectZ::InGame::Overlay::AchievementOverlay_ToastState::SlideIn:
-    {
-        if ((this->_counter >= this->custom_toast_slidetime))
-        {
-            (this->_state = ::ProjectZ::InGame::Overlay::AchievementOverlay_ToastState::Hold);
-            (this->_counter = 0.0f);
-        }
-        break;
-    }
-    case ::ProjectZ::InGame::Overlay::AchievementOverlay_ToastState::Hold:
-    {
-        if ((this->_counter >= this->custom_toast_holdtime))
-        {
-            (this->_state = ::ProjectZ::InGame::Overlay::AchievementOverlay_ToastState::SlideOut);
-            (this->_counter = 0.0f);
-        }
-        break;
-    }
-    case ::ProjectZ::InGame::Overlay::AchievementOverlay_ToastState::SlideOut:
-    {
-        if ((this->_counter >= this->custom_toast_slidetime))
-        {
-            (this->_state = ::ProjectZ::InGame::Overlay::AchievementOverlay_ToastState::Idle);
-            (this->_counter = 0.0f);
-        }
-        break;
-    }
-    }
-    float t = ([&]() -> float {  auto __t1 = this->_state; {  if ((__t1 == ::ProjectZ::InGame::Overlay::AchievementOverlay_ToastState::SlideIn)) return ::System::Math::Clamp((this->_counter / this->custom_toast_slidetime), 0.0f, 1.0f); } {  if ((__t1 == ::ProjectZ::InGame::Overlay::AchievementOverlay_ToastState::Hold)) return 1.0f; } {  if ((__t1 == ::ProjectZ::InGame::Overlay::AchievementOverlay_ToastState::SlideOut)) return (1.0f - ::System::Math::Clamp((this->_counter / this->custom_toast_slidetime), 0.0f, 1.0f)); } {  if (true) return 0.0f; } return ::System::switch_fail<float>(); }());
-    float eased = ::System::MathF::Sin((1.5707964f * t));
-    (this->_alpha = eased);
-    int32_t scale = ::ProjectZ::Game1::UiScale;
-    float titleWidth = ::System::Math::Min((::ProjectZ::InGame::Graphics::DrawHelper::MeasureString(this->_titleText)).X, 190.0f);
-    float prefixWidth = (::ProjectZ::InGame::Graphics::DrawHelper::MeasureString(this->_prefixText)).X;
-    int32_t boxWidth = static_cast<int32_t>(((32.0f + prefixWidth) + titleWidth));
-    int32_t restX = ((::ProjectZ::Game1::WindowWidth - ((boxWidth + this->custom_toast_margin) * scale)) + this->custom_toast_offsetx);
-    int32_t restY = ((::ProjectZ::Game1::WindowHeight - ((28 + this->custom_toast_margin) * scale)) + this->custom_toast_offsety);
-    int32_t hiddenY = ::ProjectZ::Game1::WindowHeight;
-    int32_t posY = static_cast<int32_t>(::Microsoft::Xna::Framework::MathHelper::Lerp(static_cast<float>(hiddenY), static_cast<float>(restY), eased));
-    (this->_boxRect = ::Microsoft::Xna::Framework::Rectangle(restX, posY, (boxWidth * scale), (28 * scale)));
-    if (((this->_state != ::ProjectZ::InGame::Overlay::AchievementOverlay_ToastState::Idle) && (!::ProjectZ::Base::UI::UiManager::HideOverlay)))
-    {
-        (this->_background->Rectangle = this->_boxRect);
-        (this->_background->BackgroundColor = (this->_backgroundColor * this->_alpha));
-        (this->_background->BlurColor = (::ProjectZ::InGame::Things::Values::OverlayBackgroundBlurColor * this->_alpha));
-    }
-    else
-    {
-        this->HideBackground();
-    }
-}
+    // Do not consume the queue or animation/hold time while a dialog is shown.
+    if (achievementDialogVisible() || ::ProjectZ::Base::UI::UiManager::HideOverlay) return;
+    if (this->_state == State::Idle && !this->TryStartNext()) return;
 
-auto ::ProjectZ::InGame::Overlay::AchievementOverlay::HideBackground() -> void {
-    (this->_background->BackgroundColor = ::Microsoft::Xna::Framework::Color::get_Transparent());
-    (this->_background->BlurColor = ::Microsoft::Xna::Framework::Color::get_Transparent());
-}
-
-auto ::ProjectZ::InGame::Overlay::AchievementOverlay::Draw(::Microsoft::Xna::Framework::Graphics::SpriteBatch* spriteBatch) -> void {
-    if ((((this->_state == ::ProjectZ::InGame::Overlay::AchievementOverlay_ToastState::Idle) || (!this->custom_toast_show)) || ::ProjectZ::Base::UI::UiManager::HideOverlay))
-    {
+    this->_counter += ::ProjectZ::Game1::DeltaTime;
+    const float slideTime = std::max(1.0f, this->custom_toast_slidetime);
+    float progress = 1.0f;
+    switch (this->_state) {
+        case State::SlideIn:
+            if (this->_counter >= slideTime) { this->_state = State::Hold; this->_counter = 0.0f; }
+            else progress = std::clamp(this->_counter / slideTime, 0.0f, 1.0f);
+            break;
+        case State::Hold:
+            if (this->_counter >= this->custom_toast_holdtime) { this->_state = State::SlideOut; this->_counter = 0.0f; }
+            break;
+        case State::SlideOut:
+            if (this->_counter >= slideTime) { this->_state = State::Idle; this->_counter = 0.0f; return; }
+            progress = 1.0f - std::clamp(this->_counter / slideTime, 0.0f, 1.0f);
+            break;
+        case State::Idle:
+            return;
+    }
+    const int width = ::ProjectZ::Game1::WindowWidth;
+    const int height = ::ProjectZ::Game1::WindowHeight;
+    const int inset = std::clamp<int>(this->custom_toast_margin, 0, 24);
+    if (width < kToastTextX + kToastRightPad + this->_prefixWidth || height < kToastHeight) {
+        this->_boxRect = {};
         return;
     }
-    int32_t scale = ::ProjectZ::Game1::UiScale;
-    ::Microsoft::Xna::Framework::Color color = (::Microsoft::Xna::Framework::Color::get_White() * this->_alpha);
-    if ((static_cast<::System::Object*>(this->_icon) != static_cast<::System::Object*>(nullptr)))
-    {
-        ::Microsoft::Xna::Framework::Rectangle iconRect = ::Microsoft::Xna::Framework::Rectangle(((this->_boxRect).X + (4 * scale)), ((this->_boxRect).Y + (4 * scale)), (20 * scale), (20 * scale));
-        spriteBatch->Draw(this->_icon, iconRect, color);
-    }
-    float textHeight = (::ProjectZ::InGame::Graphics::DrawHelper::MeasureString(this->_prefixText)).Y;
-    ::Microsoft::Xna::Framework::Vector2 textPos = ::Microsoft::Xna::Framework::Vector2(static_cast<float>(((this->_boxRect).X + (28 * scale))), ((static_cast<float>((this->_boxRect).Y) + (static_cast<float>((this->_boxRect).Height) / 2.0f)) - ((textHeight * static_cast<float>(scale)) / 2.0f)));
-    ::ProjectZ::InGame::Graphics::DrawHelper::DrawString_SpriteBatch_s_Vector2_Color_f_Vector2_f_SpriteEffects_f(spriteBatch, this->_prefixText, textPos, (::ProjectZ::InGame::Interface::InterfaceElement::MainTextColor * this->_alpha), 0.0f, ::Microsoft::Xna::Framework::Vector2::get_Zero(), static_cast<float>(scale), static_cast<::Microsoft::Xna::Framework::Graphics::SpriteEffects>(0), 0.0f);
-    float prefixWidth = (::ProjectZ::InGame::Graphics::DrawHelper::MeasureString(this->_prefixText)).X;
-    ::Microsoft::Xna::Framework::Vector2 titlePos = ::Microsoft::Xna::Framework::Vector2(((textPos).X + (prefixWidth * static_cast<float>(scale))), (textPos).Y);
-    ::ProjectZ::InGame::Graphics::DrawHelper::DrawString_SpriteBatch_s_Vector2_Color_f_Vector2_f_SpriteEffects_f(spriteBatch, this->EllipsizedTitle(), titlePos, (this->_titleColor * this->_alpha), 0.0f, ::Microsoft::Xna::Framework::Vector2::get_Zero(), static_cast<float>(scale), static_cast<::Microsoft::Xna::Framework::Graphics::SpriteEffects>(0), 0.0f);
+    const int xInset = width >= kToastTextX + kToastRightPad + this->_prefixWidth + inset ? inset : 0;
+    this->FitTitle(std::clamp(width - xInset - kToastTextX - kToastRightPad - this->_prefixWidth, 0, 190));
+    const int boxWidth = kToastTextX + this->_prefixWidth + this->_titleWidth + kToastRightPad;
+    const int x = static_cast<int>(std::clamp<int64_t>(static_cast<int64_t>(width) - boxWidth - xInset + this->custom_toast_offsetx, 0, width - boxWidth));
+    const int y = static_cast<int>(std::clamp<int64_t>(static_cast<int64_t>(height) - kToastHeight - inset + this->custom_toast_offsety, 0, height - kToastHeight));
+    this->_alpha = std::sin(1.5707964f * progress);
+    this->_boxRect = {x, height - static_cast<int>((height - y) * this->_alpha), boxWidth, kToastHeight};
 }
 
-auto ::ProjectZ::InGame::Overlay::AchievementOverlay::EllipsizedTitle() -> ::System::String* {
-    if (((::ProjectZ::InGame::Graphics::DrawHelper::MeasureString(this->_titleText)).X <= 190.0f))
-    {
-        return this->_titleText;
+void ::ProjectZ::InGame::Overlay::AchievementOverlay::Draw(::Microsoft::Xna::Framework::Graphics::SpriteBatch* spriteBatch) {
+    using namespace ::Microsoft::Xna::Framework;
+    if (this->_state == AchievementOverlay_ToastState::Idle || !this->custom_toast_show || !achievementToastEnabled()
+        || achievementDialogVisible() || ::ProjectZ::Base::UI::UiManager::HideOverlay || this->_boxRect.Width <= 0 || this->_alpha <= 0.0f) return;
+
+    // Draw the background in the same gated pass as the icon and text. A separate
+    // UiManager rectangle could still show on the frame in which dialogue starts.
+    const auto& box = this->_boxRect;
+    auto* white = ::ProjectZ::InGame::Graphics::Resources::SprWhite;
+    if (white) spriteBatch->Draw(white, box, this->_backgroundColor * this->_alpha);
+    if (this->_icon) {
+        spriteBatch->Draw(this->_icon, Rectangle(box.X + 4, box.Y + 4, kToastIconSize, kToastIconSize), Color::get_White() * this->_alpha);
     }
-    ::System::String* text = this->_titleText;
-    while (((text->get_Length() > 1) && ((::ProjectZ::InGame::Graphics::DrawHelper::MeasureString(::System::String::Concat(text, __S(62)))).X > 190.0f)))
-    {
-        (text = text->Substring(0, (text->get_Length() - 1)));
-    }
-    return ::System::String::Concat(text->TrimEnd(), __S(62));
+    const float x = static_cast<float>(box.X + kToastTextX);
+    ::cn::draw(spriteBatch, this->_prefixText, Vector2(x, static_cast<float>(box.Y + (kToastHeight - kToastPrefixPx) / 2)),
+               Color::get_White() * this->_alpha, kToastPrefixPx);
+    ::cn::draw(spriteBatch, this->_visibleTitle, Vector2(x + this->_prefixWidth, static_cast<float>(box.Y + (kToastHeight - kToastTitlePx) / 2)),
+               this->_titleColor * this->_alpha, kToastTitlePx);
 }
 
 // ---- CastleSequence.cs

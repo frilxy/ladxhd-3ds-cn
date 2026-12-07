@@ -2625,6 +2625,13 @@ void testLate() {
     }
     if (s_frames == 120 && mode == "dungeon_island") g_mapIsland = true;
     if (s_frames == 60 && mode == "dialog") Game1::GameManager->StartDialog(managed("ocarina_bad"));
+    // Reproduce the shield pickup's two simultaneous messages without touching real saves.
+    if (s_frames == 60 && (mode == "shield_toast" || mode == "shield_toast_large")) {
+        s_textSize(mode == "shield_toast_large" ? 2 : 1);
+        Game1::GameManager->StartDialog(managed("shield_intro"));
+        ::ProjectZ::InGame::Overlay::AchievementOverlay::Push(1);
+    }
+    if (s_frames == 60 && mode == "map_hint") Game1::GameManager->StartDialog(managed("dmap"));
     // "powtest": Mute Powerups on, pick up a Piece of Power, log the music state
     if (mode == "powtest" && s_frames == 60) {
         ::ProjectZ::InGame::Things::GameSettings::MutePowerups = std::getenv("POW_UNMUTED") == nullptr;

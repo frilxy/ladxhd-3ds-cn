@@ -207,7 +207,7 @@ VRow kCamCustomVRows[] = {
 VRow kVideoVRows[] = {
     { "settings_video_game_scale", "画面缩放", "调整上屏画面缩放；", "游玩时也可按 ZL / ZR 切换。", Kind::Cycle, g_scale, s_scale, 0, 6, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
     { nullptr, "心心大小", "调整上屏心心大小，", "可选 1x、2x 或 3x。", Kind::Cycle, g_heartSize, s_heartSize, 1, 3, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { nullptr, "对话框大小", "调整上屏对话框大小，", "可选 1x 或 2x。", Kind::Cycle, g_textSize, s_textSize, 1, 2, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { nullptr, "对话字号", "调整上屏中文对话字号：", "标准 12 px，大字 16 px。", Kind::Cycle, g_textSize, s_textSize, 1, 2, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
     { nullptr, "状态栏底色", "在上屏心心、卢比和钥匙下", "显示羊皮纸底板。", Kind::Toggle, g_hudPanelGet, s_hudPanel, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
     { nullptr, "现代卢比", "使用绿、蓝、红、银色的卢比，", "状态栏图标也改为绿色。", Kind::Toggle, g_modernRupeesGet, s_modernRupees, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
     { "settings_video_pixelsnap", "像素对齐", "镜头与图像对齐整数像素，", "减少画面抖动。", Kind::Toggle, g_pixelSnap, s_pixelSnap, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
@@ -332,6 +332,12 @@ String* cycleText(VRow& r) {
         }
         int z = static_cast<int>(zoomForStep(v));
         return fstr(r.fVal, z, "%dx", z);
+    }
+    if (r.get == g_textSize && Game1::LanguageManager && Game1::LanguageManager->CurrentLanguageCode &&
+        Game1::LanguageManager->CurrentLanguageCode->s == u"chn") {
+        PS_LIT(normal, "标准（12 px）");
+        PS_LIT(large, "大字（16 px）");
+        return v > 1 ? str(large) : str(normal);
     }
     if (r.get == g_heartSize || r.get == g_textSize)
         return fstr(r.fVal, v, "%dx", v);
