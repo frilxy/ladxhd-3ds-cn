@@ -19,7 +19,8 @@ jobs:
           persist-credentials: false
       - name: Guard against packaging game resources
         run: |
-          test -z "$(git ls-files 3ds sd)"
+          tracked_assets=$(git -c safe.directory="$GITHUB_WORKSPACE" ls-files -- 3ds sd)
+          test -z "$tracked_assets"
           test -f fonts/ladx-glyphs.bin
           python3 tools/check_cn_fonts.py
       - name: Build 3DSX

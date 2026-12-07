@@ -160,8 +160,9 @@ auto ::ProjectZ::Game1::LoadContentThreaded(::System::Object* obj) -> void {
     {
         { auto __t1 = ::ProjectZ::Game1::EditorManager; if (__t1 != nullptr) { __t1->SetUpEditorUi(); } };
     }
-    (::ProjectZ::Game1::_finishedLoading = true);
+    // Publish a ready title only after choosing its Chinese or base logo.
     BOOT_PHASE("RefreshDynamicResources", ::ProjectZ::InGame::Graphics::Resources::RefreshDynamicResources())
+    (::ProjectZ::Game1::_finishedLoading = true);
 }
 
 auto ::ProjectZ::Game1::Update(::Microsoft::Xna::Framework::GameTime* gameTime) -> void {
