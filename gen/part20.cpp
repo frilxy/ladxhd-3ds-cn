@@ -2812,7 +2812,7 @@ auto ::ProjectZ::InGame::Interface::InterfaceButton::Draw(::Microsoft::Xna::Fram
 // ---- AchievementOverlay.cs
 namespace {
 constexpr int kToastPrefixPx = 10;
-constexpr int kToastTitlePx = 12;
+constexpr int kToastTitlePx = kToastPrefixPx;
 constexpr int kToastHeight = 26;
 constexpr int kToastIconSize = 18;
 constexpr int kToastTextX = 27;

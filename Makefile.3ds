@@ -132,6 +132,15 @@ build-3ds/icon.png: tools/banner3d/make_icon.py
 build-3ds/icon.icn: build-3ds/icon.png
 	$(BANNERTOOL) makesmdh -s "$(APP_TITLE)" -l "$(APP_DESCRIPTION) v$(APP_VERSION)" -p "$(APP_AUTHOR)" -i $< -o $@
 
+# Asset-free CIA path for CI: use the same ELF and SMDH as the 3DSX.
+.PHONY: cia-ci
+cia-ci: build-3ds/$(TARGET).elf build-3ds/$(TARGET).smdh
+	python3 tools/make_ci_banner.py build-3ds/ci-banner
+	$(BANNERTOOL) makebanner -i build-3ds/ci-banner/banner-cn.png -a build-3ds/ci-banner/banner-cn.wav -o build-3ds/ci-banner/banner.bnr
+	$(MAKEROM) -f cia -o $(TARGET).cia -DAPP_ENCRYPTED=false -target t -elf build-3ds/$(TARGET).elf \
+		-icon build-3ds/$(TARGET).smdh -banner build-3ds/ci-banner/banner.bnr -rsf meta/app.rsf \
+		-ver $$(( ($(VER_MAJOR) << 10) | ($(VER_MINOR) << 4) | $(VER_MICRO) ))
+
 cia: $(TARGET).cia
 
 $(TARGET).cia: build-3ds/$(TARGET).elf build-3ds/banner.bnr build-3ds/icon.icn meta/app.rsf

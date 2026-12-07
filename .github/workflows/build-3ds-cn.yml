@@ -32,6 +32,51 @@ jobs:
           cp ladxhd3ds.3dsx out/ladxhd-3ds-0.9.0-cn.3dsx
       - uses: actions/upload-artifact@v4
         with:
-          name: ladxhd-3ds-0.9.0-cn
+          name: ladxhd-3ds-0.9.0-cn-3dsx
           path: out/ladxhd-3ds-0.9.0-cn.3dsx
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cia-build-inputs
+          path: |
+            build-3ds/ladxhd3ds.elf
+            build-3ds/ladxhd3ds.smdh
+          retention-days: 1
+          if-no-files-found: error
+
+  cia:
+    needs: homebrew
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: cia-build-inputs
+          path: build-3ds
+      - name: Fetch pinned CIA packaging tools
+        run: |
+          mkdir -p tools/3ds-bin
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/makerom.zip" https://github.com/3DSGuy/Project_CTR/releases/download/makerom-v0.19.0/makerom-v0.19.0-ubuntu_x86_64.zip
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/bannertool.tar.gz" https://github.com/carstene1ns/3ds-bannertool/releases/download/1.2.3/bannertool-1.2.3-linux.tar.gz
+          (cd "$RUNNER_TEMP"; sha256sum -c <<'SUMS'
+          287b809dec064e0ad597e3d272c49ecb7eed41693d5ee6fef9d8a8aa24c2497e  makerom.zip
+          748519d200519db18e9fd00c332ac32f5411e41230258291e89953a76c1f7155  bannertool.tar.gz
+          SUMS
+          )
+          unzip -p "$RUNNER_TEMP/makerom.zip" makerom > tools/3ds-bin/makerom
+          tar -xOzf "$RUNNER_TEMP/bannertool.tar.gz" bannertool-1.2.3-linux/bannertool > tools/3ds-bin/bannertool
+          chmod +x tools/3ds-bin/{makerom,bannertool}
+      - name: Build CIA without PC game assets
+        run: |
+          test -s build-3ds/ladxhd3ds.elf
+          test -s build-3ds/ladxhd3ds.smdh
+          make -f Makefile.3ds -o build-3ds/ladxhd3ds.elf -o build-3ds/ladxhd3ds.smdh cia-ci
+          mkdir -p out
+          cp ladxhd3ds.cia out/ladxhd-3ds-0.9.0-cn.cia
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ladxhd-3ds-0.9.0-cn-cia
+          path: out/ladxhd-3ds-0.9.0-cn.cia
           if-no-files-found: error
