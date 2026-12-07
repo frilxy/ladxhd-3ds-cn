@@ -184,29 +184,18 @@ void meander(DrawCtx& d, int x0, int x1, int y, Color c = ORN) {
 
 // ---------------------------------------------------------------------------- text
 
-SpriteFont* smallFont() { return uiFont(); }
-
-Vector2 measure(String* s, bool header) {
-    if (!s) return Vector2(0, 0);
-    if (header && Resources::GameHeaderFont) return Resources::GameHeaderFont->MeasureString(s);
-    if (g_isChn) return Resources::get_GameFont() ? DrawHelper::MeasureString(s) : Vector2(0, 0);
-    SpriteFont* f = smallFont();
-    return f ? f->MeasureString(s) : Vector2(0, 0);
+Vector2 measure(String* s, bool header, int px = kUiBodyPx) {
+    return s ? ::cn::measure(s, header ? kUiHeaderPx : px) : Vector2(0, 0);
 }
 
 // Text by its vertical centre; align -1 left, 0 centre, 1 right.
-void say(DrawCtx& d, String* s, float x, float cy, Color c, int align = -1, bool header = false) {
+void say(DrawCtx& d, String* s, float x, float cy, Color c, int align = -1, bool header = false, int px = kUiBodyPx) {
     if (!s) return;
-    Vector2 m = measure(s, header);
+    Vector2 m = measure(s, header, px);
     float tx = align < 0 ? x : align == 0 ? x - std::floor(m.X / 2) : x - m.X;
     float ty = std::floor(cy - m.Y / 2);
     d.begin();
-    if (header && Resources::GameHeaderFont) d.sb->DrawString(Resources::GameHeaderFont, s, Vector2(std::floor(tx), ty), c);
-    else if (g_isChn) {
-        if (Resources::get_GameFont())
-            DrawHelper::DrawString_SpriteBatch_s_Vector2_Color_f_Vector2_f_SpriteEffects_f(
-                d.sb, s, Vector2(std::floor(tx), ty), c, 0.0f, Vector2(0, 0), 1.0f, SpriteEffects::None, 0.0f);
-    } else if (SpriteFont* f = smallFont()) d.sb->DrawString(f, s, Vector2(std::floor(tx), ty), c);
+    ::cn::draw(d.sb, s, Vector2(std::floor(tx), ty), c, header ? kUiHeaderPx : px);
 }
 
 // Literal / .lng strings, rebuilt when the language changes. Each cache keeps a GC root.
@@ -214,7 +203,7 @@ struct Lit { const char* key; const char* fb; bool lng; String* s = nullptr; ::S
 String* str(Lit& l) {
     if (l.stamp != g_langStamp || !l.s) {
         if (!l.rooted) { ::System::gc::addRoot(&l.anchor); l.rooted = true; }
-        l.s = l.lng ? lngStr(l.key, l.fb) : managed(l.fb);
+        l.s = l.lng ? uiCnStr(l.key, l.fb) : managed(l.fb);
         l.anchor = static_cast<::System::Object*>(l.s);
         l.stamp = g_langStamp;
     }
@@ -258,7 +247,7 @@ void seal(DrawCtx& d, char ch, int x, int cy, Color fill = INK, const Color* rin
     int k = ch - 'A';
     if (k < 0 || k >= 26) return;
     if (!s_ch[k]) { char b[2] = {ch, 0}; s_ch[k] = managed(b); ::System::gc::pin(static_cast<::System::Object*>(s_ch[k])); }
-    say(d, s_ch[k], x + 6, cy, fill.R > 128 ? INK : WHITE, 0);
+    say(d, s_ch[k], x + 6, cy, fill.R > 128 ? INK : WHITE, 0, false, kUiSmallPx);
 }
 
 // Secondary plate: SEL, dark outline, lit top row, 2 px EDGE lip; seal + label centred.
@@ -371,15 +360,15 @@ void drawStrip(DrawCtx& d, int i) {
     // Empty slot: a flat shadow of Link (premultiplied black over the strip).
     else drawLink(d, S.stripAnim, cloakOf(nullptr), 75, cy + 8, 1, Color(0, 0, 0, off ? 40 : 100));
     if (sv) {
-        PS_LNG(thief, "savename_thief", "THIEF");
+        PS_LNG(thief, "savename_thief", "小偷");
         say(d, sv->Thief ? str(thief) : sv->Name, 92, cy, TXT, -1, true);
     } else {
-        PS_LNG(newGame, "main_menu_new_game", "New Game");
-        PS_LIT(empty, "Empty");
+        PS_LNG(newGame, "main_menu_new_game", "新游戏");
+        PS_LIT(empty, "空存档");
         say(d, (erase || copy) ? str(empty) : str(newGame), 92, cy, off ? EDGE : TXT2);
     }
     if (copy && i == S.copyFrom) {
-        PS_LIT(from, "FROM");
+        PS_LIT(from, "来源");
         Vector2 m = measure(str(from), false);
         int tw = static_cast<int>(m.X) + 10;
         shape(d, x1 - 8 - tw, cy - 6, x1 - 8, cy + 6, 3, DEEP, DARK);
@@ -393,22 +382,20 @@ void drawBottom(DrawCtx& d) {
     parchment(d, 4, 4, SCREEN_W - 5, SCREEN_H - 5);
     for (int i = 0; i < NSLOTS; ++i) drawStrip(d, i);
 
-    PS_LNG(lCopy, "main_menu_copy", "Copy");
-    PS_LNG(lErase, "main_menu_erase", "Erase");
-    PS_LIT(lTitle, "Title");
-    PS_LIT(lDone, "Done");
-    PS_LIT(lCancel, "Cancel");
-    PS_LIT(lUndo, "Undo");
-    PS_LIT(lHint, "or tap a file");
-    PS_LIT(lHold, "Hold a file to erase it.");
-    PS_LIT(lCopyTo, "Tap the file to copy to.");
+    PS_LNG(lCopy, "main_menu_copy", "复制");
+    PS_LNG(lErase, "main_menu_erase", "删除");
+    PS_LIT(lTitle, "标题画面");
+    PS_LIT(lDone, "完成");
+    PS_LIT(lCancel, "取消");
+    PS_LIT(lUndo, "撤销");
+    PS_LIT(lHint, "或点选存档");
     static Fmt fErased;
 
     const int titleX0 = COL_L, titleX1 = COL_L + 79, barY0 = 198, barY1 = 229;
     bool hintFlash = g_frame - S.holdHintFrame < 120;
     if (S.sub == Sub::Erase) {
-        PS_LIT(p1, "Hold");
-        PS_LIT(p2, "or touch a file to erase.");
+        PS_LIT(p1, "长按");
+        PS_LIT(p2, "或长按存档删除。");
         float w1 = measure(str(p1), false).X, w2 = measure(str(p2), false).X;
         int x = static_cast<int>(SCREEN_W / 2.0f - (w1 + 3 + 11 + 3 + w2) / 2);
         Color tc = hintFlash ? RED_TXT : TXT;
@@ -420,8 +407,8 @@ void drawBottom(DrawCtx& d) {
     }
     if (S.sub == Sub::Copy) {
         if (save(S.focus)) {
-            PS_LIT(p1, "Hold");
-            PS_LIT(p2, "or touch to overwrite.");
+            PS_LIT(p1, "长按");
+            PS_LIT(p2, "或长按存档覆盖。");
             float w1 = measure(str(p1), false).X, w2 = measure(str(p2), false).X;
             int x = static_cast<int>(SCREEN_W / 2.0f - (w1 + 3 + 11 + 3 + w2) / 2);
             Color tc = hintFlash ? RED_TXT : TXT;
@@ -429,7 +416,7 @@ void drawBottom(DrawCtx& d) {
             seal(d, 'A', x + static_cast<int>(w1) + 3, 173);
             say(d, str(p2), x + w1 + 17, 174, tc);
         } else {
-            PS_LIT(p2, "or tap a file to copy to.");
+            PS_LIT(p2, "或点选复制目标。");
             float w2 = measure(str(p2), false).X;
             int x = static_cast<int>(SCREEN_W / 2.0f - (14 + w2) / 2);
             seal(d, 'A', x, 173);
@@ -443,7 +430,7 @@ void drawBottom(DrawCtx& d) {
     plate(d, ID_TITLE, titleX0, barY0, titleX1, barY1, 'B', str(lTitle));
     if (S.pending >= 0) {
         shape(d, 102, barY0, COL_R, barY1, 3, BAND, EDGE);
-        say(d, fstr(fErased, S.pending, "File %d erased.", S.pending + 1), 110, 214, TXT);
+        say(d, fstr(fErased, S.pending, "已删除存档 %d。", S.pending + 1), 110, 214, TXT);
         plate(d, ID_UNDO, COL_R - 78, barY0, COL_R, barY1, 'L', str(lUndo));
     } else {
         float w = measure(str(lHint), false).X;
@@ -537,21 +524,25 @@ void drawCardFor(DrawCtx& d, MainMenuPage* p, int i) {
     SaveStateManager_SaveState* sv = save(i);
     static Fmt fFile, fTime, fDeaths, fRupees, fShells, fInst, fUndo1;
     if (!sv) {
-        banner(d, fstr(fFile, i, "FILE %d", i + 1), TW / 2, 16);
+        banner(d, fstr(fFile, i, "存档 %d", i + 1), TW / 2, 16);
         meander(d, 40, 360, 42);
         portrait(d, 40, 60, nullptr);
         if (i == S.pending) {
-            PS_LIT(a, "This file is empty now.");
-            PS_LIT(c, "on this screen. Leaving makes it final.");
+            PS_LIT(a, "此存档已清空。");
+            PS_LIT(c, "离开此画面后将无法撤销。");
             say(d, str(a), 84, 68, TXT);
-            if (!fvalid(fUndo1, i))
-                fset(fUndo1, i, String::Concat(String::Concat(managed("Undo brings "), S.pendingName ? S.pendingName : managed("this")),
-                                               managed("'s file back while you stay")));
+            const auto undoKey = reinterpret_cast<intptr_t>(S.pendingName) ^ i;
+            if (!fvalid(fUndo1, undoKey)) {
+                String* msg = S.pendingName && !S.pendingName->s.empty()
+                    ? String::Concat(String::Concat(managed("撤销可恢复“"), S.pendingName), managed("”的存档。"))
+                    : managed("撤销可恢复此存档。");
+                fset(fUndo1, undoKey, msg);
+            }
             say(d, fUndo1.s, 84, 86, TXT2);
             say(d, str(c), 84, 100, TXT2);
         } else {
-            PS_LIT(a, "An empty file.");
-            PS_LIT(b, "A new adventure starts here.");
+            PS_LIT(a, "这是一个空存档。");
+            PS_LIT(b, "新的冒险从这里开始。");
             say(d, str(a), 84, 68, TXT);
             say(d, str(b), 84, 86, TXT2);
         }
@@ -559,7 +550,7 @@ void drawCardFor(DrawCtx& d, MainMenuPage* p, int i) {
     }
     static Fmt fName;
     if (!fvalid(fName, reinterpret_cast<intptr_t>(sv) ^ (sv->Thief ? 1 : 0)))
-        fset(fName, reinterpret_cast<intptr_t>(sv) ^ (sv->Thief ? 1 : 0), sv->Thief ? lngStr("savename_thief", "THIEF") : sv->Name->ToUpper());
+        fset(fName, reinterpret_cast<intptr_t>(sv) ^ (sv->Thief ? 1 : 0), sv->Thief ? uiCnStr("savename_thief", "小偷") : sv->Name->ToUpper());
     banner(d, fName.s, TW / 2, 16);
     meander(d, 40, 360, 42);
     // Portrait, hearts (two rows of 7), counters.
@@ -572,12 +563,12 @@ void drawCardFor(DrawCtx& d, MainMenuPage* p, int i) {
     counter(d, p->_rupeeSprite, fstr(fRupees, sv->CurrentRupees, "%d", sv->CurrentRupees), 248, 84);
     counter(d, p->_shellSprite, fstr(fShells, sv->CurrentShells, "%d", sv->CurrentShells), 306, 84);
     // Gear the save summary knows about.
-    PS_LIT(lEquip, "Equipment");
+    PS_LIT(lEquip, "装备");
     say(d, str(lEquip), 40, 104, TXT2);
     itemCell(d, sv->SwordLevel2 ? "sword2" : "sword1", 40, 112);
     itemCell(d, sv->MirrorShield ? "mirrorShield" : "shield", 64, 112);
     // Instruments.
-    PS_LIT(lInst, "Instruments of the Sirens");
+    PS_LIT(lInst, "海妖乐器");
     say(d, str(lInst), 168, 104, TXT2);
     int n = 0;
     for (int k = 0; k < 8; ++k) if (sv->Instruments && k < sv->Instruments->get_Length() && sv->Instruments->at(k)) ++n;
@@ -607,12 +598,12 @@ void drawTopCard(DrawCtx& d) {
     bool copyOver = S.sub == Sub::Copy && save(S.focus) && S.focus != S.copyFrom;
     if (erase || (copyOver && S.holdSlot == S.focus)) {
         for (int k = 0; k < 2; ++k) rect(d, 14 + k, 10 + k, TW - 15 - k, TH - 9 - k, RED);
-        PS_LIT(keep, "Keep holding to erase this file.");
-        PS_LIT(keepCopy, "Keep holding to copy over this file.");
-        PS_LIT(hold1, "Hold");
-        PS_LIT(hold2, "or touch this file to erase it.");
-        PS_LIT(subBusy, "Keep holding for 1 second. Let go to stop.");
-        PS_LIT(subIdle, "Hold for 1 second. Let go to cancel.");
+        PS_LIT(keep, "继续按住以删除此存档。");
+        PS_LIT(keepCopy, "继续按住以覆盖此存档。");
+        PS_LIT(hold1, "长按");
+        PS_LIT(hold2, "或长按此存档进行删除。");
+        PS_LIT(subBusy, "持续按住 1 秒，松开即停止。");
+        PS_LIT(subIdle, "长按 1 秒，松开即取消。");
         if (copyOver || S.holdSlot == S.focus) {
             say(d, copyOver ? str(keepCopy) : str(keep), TW / 2.0f, 196, RED_TXT, 0);
         } else {
@@ -624,9 +615,9 @@ void drawTopCard(DrawCtx& d) {
         }
         say(d, S.holdSlot == S.focus ? str(subBusy) : str(subIdle), TW / 2.0f, 214, TXT2, 0);
     } else if (S.sub == Sub::Copy) {
-        PS_LIT(p1, "Press");
-        PS_LIT(p2, "or tap an empty file to copy,");
-        PS_LIT(pick2, "or hold to overwrite an existing file.");
+        PS_LIT(p1, "按");
+        PS_LIT(p2, "或点选空存档进行复制，");
+        PS_LIT(pick2, "或长按已有存档进行覆盖。");
         float w1 = measure(str(p1), false).X, w2 = measure(str(p2), false).X;
         int x = static_cast<int>(TW / 2.0f - (w1 + 3 + 11 + 3 + w2) / 2);
         say(d, str(p1), x, 196, TXT2);

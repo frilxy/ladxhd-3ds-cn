@@ -26,7 +26,7 @@ SHADER_OBJ := build-3ds/vshader_3ds_shbin.o
 
 GEN_OBJS   := $(patsubst gen/%.cpp,build-3ds/%.o,$(GEN_SRCS))
 RT_OBJS    := $(patsubst runtime/%.cpp,build-3ds/%.o,$(RT_SRCS))
-OBJS       := $(GEN_OBJS) $(RT_OBJS) $(SHADER_OBJ)
+OBJS       := $(GEN_OBJS) $(RT_OBJS) $(SHADER_OBJ) build-3ds/cn_glyphs.o
 DEPS       := $(patsubst %.o,%.d,$(GEN_OBJS) $(RT_OBJS))
 
 ARCH     := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
@@ -58,6 +58,10 @@ build-3ds/%.o: gen/%.cpp
 build-3ds/%.o: runtime/%.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+build-3ds/cn_glyphs.o: runtime/cn_glyphs.S fonts/ladx-glyphs.bin
+	@mkdir -p $(dir $@)
+	$(CXX) $(ARCH) -DCN_GLYPHS_FILE='"fonts/ladx-glyphs.bin"' -c $< -o $@
 
 build-3ds/vshader_3ds.shbin: runtime/vshader_3ds.v.pica
 	@mkdir -p $(dir $@)

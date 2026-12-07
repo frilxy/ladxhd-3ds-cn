@@ -65,25 +65,23 @@ int itemCount(const char* k) {
     return it ? it->Count : 0;
 }
 
-// Short English names (the HD only has pick-up sentences).
+// Compact UI labels, independent of the HD pickup dialogue.
 const char* itemName(const std::string& k) {
     static const char* const names[][2] = {
-        {"sword1", "Sword"}, {"sword2", "Sword, level 2"}, {"shield", "Shield"}, {"mirrorShield", "Mirror Shield"},
-        {"feather", "Roc's Feather"}, {"stonelifter", "Power Bracelet"}, {"stonelifter2", "Power Bracelet, level 2"},
-        {"pegasusBoots", "Pegasus Boots"}, {"shovel", "Shovel"}, {"magicRod", "Magic Rod"}, {"hookshot", "Hookshot"},
-        {"boomerang", "Boomerang"}, {"ocarina", "Ocarina"}, {"bow", "Bow"}, {"bomb", "Bombs"}, {"powder", "Magic Powder"},
-        {"flippers", "Flippers"}, {"potion", "Medicine"}, {"toadstool", "Sleepy Toadstool"},
+        {"sword1", "剑"}, {"sword2", "剑 Lv.2"}, {"shield", "盾"}, {"mirrorShield", "镜盾"},
+        {"feather", "羽毛"}, {"stonelifter", "力量手镯"}, {"stonelifter2", "力量手镯 Lv.2"},
+        {"pegasusBoots", "飞马靴"}, {"shovel", "铲子"}, {"magicRod", "魔法杖"}, {"hookshot", "钩索"},
+        {"boomerang", "回旋镖"}, {"ocarina", "陶笛"}, {"bow", "弓"}, {"bomb", "炸弹"}, {"powder", "魔法粉"},
+        {"flippers", "脚蹼"}, {"potion", "药水"}, {"toadstool", "催眠蘑菇"},
     };
     for (auto& n : names) if (k == n[0]) return n[1];
     return nullptr;
 }
 
-const char* const kInstrument[8] = {"Full Moon Cello", "Conch Horn", "Sea Lily's Bell", "Surf Harp",
-                                    "Wind Marimba", "Coral Triangle", "Organ of Evening Calm", "Thunder Drum"};
-const char* const kKeyName[5] = {"Tail Key", "Slime Key", "Angler Key", "Face Key", "Bird Key"};
-const char* const kSong[3] = {"Ballad of the Wind Fish", "Manbo's Mambo", "Frog's Song of Soul"};
-const char* const kTrade[14] = {"Yoshi Doll", "Ribbon", "Dog Food", "Bananas", "Stick", "Honeycomb", "Pineapple",
-                                "Hibiscus", "Letter", "Broom", "Fishing Hook", "Necklace", "Scale", "Magnifying Lens"};
+const char* const kInstrument[8] = {"满月大提琴", "海螺号", "海百合铃", "海浪竖琴",
+                                    "风之马林巴", "珊瑚三角铁", "黄昏风琴", "雷鸣鼓"};
+const char* const kTrade[14] = {"耀西玩偶", "缎带", "狗粮", "香蕉", "木棍", "蜂巢", "菠萝",
+                                "木槿花", "信", "扫帚", "鱼钩", "项链", "鳞片", "放大镜"};
 
 const char* const kTradeKey[14] = {"trade0", "trade1", "trade2", "trade3", "trade4", "trade5", "trade6",
                                    "trade7", "trade8", "trade9", "trade10", "trade11", "trade12", "trade13"};
@@ -142,9 +140,9 @@ void focusRing(DrawCtx& d, int x0, int y0, int x1, int y1) {
 // START key cap: a small light box with the word in it.
 int startCap(DrawCtx& d, int x, int cy) {
     PS_LIT(t, "START");
-    int w = static_cast<int>(measure(str(t), false).X) + 6;
+    int w = static_cast<int>(measure(str(t), false, kUiSmallPx).X) + 6;
     shape(d, x, cy - 6, x + w, cy + 6, 2, PAGE, DARK);
-    say(d, str(t), x + 3, cy, DARK);
+    say(d, str(t), x + 3, cy, DARK, -1, false, kUiSmallPx);
     return x + w + 4;
 }
 
@@ -162,7 +160,7 @@ void stripText(DrawCtx& d, String* s, int key) {
 // ---------------------------------------------------------------------------- frame
 
 struct PageDef { Tab tab; const char* name; const char* icon; };
-const PageDef kPages[3] = {{Tab::Inventory, "Items", "sword1"}, {Tab::Journey, "Journey", "instrument0"}, {Tab::Map, "Map", "dmap"}};
+const PageDef kPages[3] = {{Tab::Inventory, "道具", "sword1"}, {Tab::Journey, "旅程", "instrument0"}, {Tab::Map, "地图", "dmap"}};
 
 int pageIndex(Tab t) { return t == Tab::Journey ? 1 : t == Tab::Map ? 2 : 0; }
 
@@ -178,7 +176,7 @@ void pageButton(DrawCtx& d, int side, const PageDef& p, bool selectHint) {
     shape(d, x0, y0, x1, y1, 4, ROW, DARK, &ROW_HI);
     d.fill(x0 + 2, y1 - 3, x1 - x0 - 3, 3, EDGE);
     int ix0 = side == 0 ? x0 + 12 : x0 + 2, ix1 = side == 0 ? x1 - 2 : x1 - 12;
-    static Lit names[3] = {{nullptr, "Items", false}, {nullptr, "Journey", false}, {nullptr, "Map", false}};
+    static Lit names[3] = {{nullptr, "道具", false}, {nullptr, "旅程", false}, {nullptr, "地图", false}};
     String* nm = str(names[pageIndex(p.tab)]);
     DictAtlasEntry* ic = spr(p.icon);
     int iw = ic ? ic->SourceRectangle.Width : 0;
@@ -189,7 +187,7 @@ void pageButton(DrawCtx& d, int side, const PageDef& p, bool selectHint) {
     say(d, nm, x + iw + 4, cy, TXT);
     if (selectHint) {
         PS_LIT(sel, "SELECT");
-        say(d, str(sel), (ix0 + ix1) / 2.0f, 225, DEEP, 0);
+        say(d, str(sel), (ix0 + ix1) / 2.0f, 225, DEEP, 0, false, kUiSmallPx);
     }
     int ay = (y0 + y1) / 2 - 1;
     for (int k = 0; k < 5; ++k) {
@@ -203,7 +201,7 @@ void frame(DrawCtx& d) {
     d.fill(0, 0, SCREEN_W, SCREEN_H, BG_IN);
     ps::parchment(d, FR_X0, FR_Y0, FR_X1, FR_Y1);
     int pi = pageIndex(g_tab);
-    static Lit titles[3] = {{nullptr, "ITEMS", false}, {nullptr, "JOURNEY", false}, {nullptr, "MAP", false}};
+    static Lit titles[3] = {{nullptr, "道具", false}, {nullptr, "旅程", false}, {nullptr, "地图", false}};
     String* t = str(titles[pi]);
     int w = static_cast<int>(measure(t, true).X) + 30;
     shape(d, 4, 3, 4 + w, 25, 3, ROW, DARK, &ROW_HI);
@@ -228,7 +226,7 @@ String* placeNow(int& key) {
             char k[16];
             std::snprintf(k, sizeof k, "map_level_%d", lvl);
             key = 1000 + lvl;
-            if (!fvalid(f, key)) fset(f, key, lngStr(k, ""));
+            if (!fvalid(f, key)) fset(f, key, uiCnStr(k));
             return f.s;
         }
     }
@@ -247,10 +245,10 @@ String* placeNow(int& key) {
 // What the strip says; paused pages show START Resume (and the strip resumes when tapped).
 void drawStripContent(DrawCtx& d, String* s, int key) {
     if (g_invFocus) {
-        PS_LIT(res, "Resume");
+        PS_LIT(res, "继续游戏");
         float w = measure(str(res), false).X;
         PS_LIT(t, "START");
-        float cw = measure(str(t), false).X + 10;
+        float cw = measure(str(t), false, kUiSmallPx).X + 10;
         int x = static_cast<int>((ST_X0 + ST_X1) / 2.0f - (cw + w) / 2);
         int nx = startCap(d, x, 216);
         say(d, str(res), nx, 216, PAGE);
@@ -320,17 +318,17 @@ void drawItems(DrawCtx& d) {
             int key = 5000 + hover * 64 + (tn ? 1 : 0) + slot * 2;
             if (!fvalid(fDrop, key)) {
                 char b[96];
-                if (tn) std::snprintf(b, sizeof b, "Drop: swaps %s", tn);
-                else std::snprintf(b, sizeof b, "Drop to equip");
+                if (tn) std::snprintf(b, sizeof b, "换下%s", tn);
+                else std::snprintf(b, sizeof b, "松开装备");
                 fset(fDrop, key, managed(b));
             }
             // Seal of the target button, then the sentence.
-            float w = measure(fDrop.s, false).X + 14;
+            float w = measure(fDrop.s, false, kUiSmallPx).X + 14;
             int x = static_cast<int>((ST_X0 + ST_X1) / 2.0f - w / 2);
             seal(d, kHandGlyph[hover], x, 216, ps::WHITE);
-            say(d, fDrop.s, x + 14, 216, PAGE);
+            say(d, fDrop.s, x + 14, 216, PAGE, -1, false, kUiSmallPx);
         } else {
-            PS_LIT(t, "Drop on a button to equip");
+            PS_LIT(t, "拖到按键上装备");
             say(d, str(t), (ST_X0 + ST_X1) / 2.0f, 216, PAGE, 0);
         }
         return;
@@ -348,7 +346,7 @@ void drawItems(DrawCtx& d) {
             }
             s = fItem.s;
         } else {
-            PS_LIT(empty, "Empty slot");
+            PS_LIT(empty, "空槽");
             s = str(empty);
             key = 2999;
         }
@@ -384,22 +382,22 @@ void jName(int k, Fmt& f) {
     GameManager* gm = Game1::GameManager;
     int key = k * 1000;
     char b[96] = "";
-    if (k == J_HEART) { int n = itemCount("heartMeter"); key += n; std::snprintf(b, sizeof b, "Heart Pieces %d/4", n); }
-    else if (k == J_SHELL) { int n = itemCount("shell"); key += n; std::snprintf(b, sizeof b, "Secret Shells %d", n); }
-    else if (k == J_LEAVES) { int n = itemCount("goldLeaf"); key += n; std::snprintf(b, sizeof b, "Golden Leaves %d/5", n); }
+    if (k == J_HEART) { int n = itemCount("heartMeter"); key += n; std::snprintf(b, sizeof b, "心之碎片 %d/4", n); }
+    else if (k == J_SHELL) { int n = itemCount("shell"); key += n; std::snprintf(b, sizeof b, "秘密贝壳 %d", n); }
+    else if (k == J_LEAVES) { int n = itemCount("goldLeaf"); key += n; std::snprintf(b, sizeof b, "黄金叶 %d/5", n); }
     else if (k == J_SONGS) {
         int n = 0; for (int s = 0; s < 3; ++s) if (songKnown(s)) ++n;
-        key += n; std::snprintf(b, sizeof b, "Songs %d/3", n);
+        key += n; std::snprintf(b, sizeof b, "曲目 %d/3", n);
     } else if (k >= J_INST0 && k < J_INST0 + 8) {
         bool got = hasItem(gm, kInstKey[k - J_INST0]);
         key += got;
-        std::snprintf(b, sizeof b, "%s", got ? kInstrument[k - J_INST0] : "Not found yet");
+        std::snprintf(b, sizeof b, "%s", got ? kInstrument[k - J_INST0] : "尚未获得");
     } else if (k == J_KEYS) {
         int n = 0; for (int i = 0; i < 5; ++i) if (hasItem(gm, kDKey[i])) ++n;
-        key += n; std::snprintf(b, sizeof b, "Dungeon Keys %d/5", n);
-    } else if (k == J_MEDICINE) { bool g = hasItem(gm, "potion"); key += g; std::snprintf(b, sizeof b, "%s", g ? "Medicine" : "Not found yet"); }
-    else if (k == J_TRADE) { int t = tradeIndex(); key += t + 1; std::snprintf(b, sizeof b, "%s", t >= 0 ? kTrade[t] : "Not found yet"); }
-    else if (k == J_FLIPPERS) { bool g = hasItem(gm, "flippers"); key += g; std::snprintf(b, sizeof b, "%s", g ? "Flippers" : "Not found yet"); }
+        key += n; std::snprintf(b, sizeof b, "迷宫钥匙 %d/5", n);
+    } else if (k == J_MEDICINE) { bool g = hasItem(gm, "potion"); key += g; std::snprintf(b, sizeof b, "%s", g ? "药水" : "尚未获得"); }
+    else if (k == J_TRADE) { int t = tradeIndex(); key += t + 1; std::snprintf(b, sizeof b, "%s", t >= 0 ? kTrade[t] : "尚未获得"); }
+    else if (k == J_FLIPPERS) { bool g = hasItem(gm, "flippers"); key += g; std::snprintf(b, sizeof b, "%s", g ? "脚蹼" : "尚未获得"); }
     if (!fvalid(f, key)) fset(f, key, managed(b));
 }
 
@@ -557,13 +555,14 @@ void drawIsland(DrawCtx& d, int wx0, int wy0, int wx1, int wy1, bool fromDungeon
         static Fmt fBack;
         if (!fvalid(fBack, key) && nm) {
             // "Level 1--\nTail Cave": keep the dungeon's own name.
-            std::string t = nm->utf8();
-            size_t at = t.find("\\n");
-            if (at != std::string::npos) t = t.substr(at + 2);
-            else if ((at = t.find('\n')) != std::string::npos) t = t.substr(at + 1);
-            fset(fBack, key, managed(trimSpaces(t).c_str()));
+            std::string t = normalizeUiBreaks(nm->utf8());
+            size_t at = t.find('\n');
+            if (at != std::string::npos) t = t.substr(at + 1);
+            t = trimSpaces(t);
+            std::replace(t.begin(), t.end(), '\n', ' ');
+            fset(fBack, key, fitUiLine(managed(t.c_str())->s, 176));
         }
-        PS_LIT(dun, "Dungeon");
+        PS_LIT(dun, "迷宫");
         String* lab = fBack.s ? fBack.s : str(dun);
         int w = std::min(200, static_cast<int>(measure(lab, false).X) + 24);
         int bx0 = wx1 - 4 - w;
@@ -577,7 +576,7 @@ void drawIsland(DrawCtx& d, int wx0, int wy0, int wx1, int wy1, bool fromDungeon
     }
     // Teleport (HD "Map Teleport" setting) to the tapped region, when the HD allows it there.
     if (g_selX >= 0 && teleportAvailable()) {
-        PS_LNG(tele, "overlay_teleport", "Teleport");
+        PS_LNG(tele, "overlay_teleport", "传送");
         String* t = str(tele);
         int w = static_cast<int>(measure(t, false).X) + 14 + 12;
         int tx1 = wx1 - 4, tx0 = tx1 - w, ty0 = wy0 + 4, ty1 = ty0 + 31;
@@ -729,9 +728,9 @@ void quitNow() {
 
 int selectCap(DrawCtx& d, int x, int cy) {
     PS_LIT(t, "SELECT");
-    int w = static_cast<int>(measure(str(t), false).X) + 6;
+    int w = static_cast<int>(measure(str(t), false, kUiSmallPx).X) + 6;
     shape(d, x, cy - 6, x + w, cy + 6, 2, INK, INK);
-    say(d, str(t), x + 3, cy, ps::WHITE);
+    say(d, str(t), x + 3, cy, ps::WHITE, -1, false, kUiSmallPx);
     return x + w + 5;
 }
 
@@ -739,13 +738,13 @@ void drawPause(DrawCtx& d) {
     d.fill(0, 0, SCREEN_W, SCREEN_H, BG_IN);
     ps::parchment(d, 4, 4, SCREEN_W - 5, SCREEN_H - 5);
     ps::ensureSprites();
-    PS_LNG(lSave, "game_menu_save_continue", "Save & Continue");
-    PS_LNG(lSet, "game_menu_settings", "Settings");
-    PS_LIT(lSaveQuit, "Save & Quit");
-    PS_LIT(lQuit, "Quit without Saving");
-    PS_LIT(lHold, "Keep holding to quit");
-    PS_LIT(lHoldHint, "Hold to quit without saving");
-    PS_LIT(lResume, "Resume");
+    PS_LNG(lSave, "game_menu_save_continue", "保存并继续");
+    PS_LNG(lSet, "game_menu_settings", "设置");
+    PS_LIT(lSaveQuit, "保存并退出");
+    PS_LIT(lQuit, "不保存并退出");
+    PS_LIT(lHold, "继续按住以退出");
+    PS_LIT(lHoldHint, "长按可不保存并退出");
+    PS_LIT(lResume, "继续游戏");
     Lit* labels[PL_ROWS] = {&lSave, &lSet, &lSaveQuit, &lQuit};
     for (int i = 0; i < PL_ROWS; ++i) {
         int x0 = 28, x1 = 303, y0 = rowY(i), y1 = y0 + 31, cy = (y0 + y1) / 2;
@@ -774,14 +773,14 @@ void drawPause(DrawCtx& d) {
 
     // Right footer plate: SELECT focuses the active bottom-screen page (Items / Journey / Map).
     int pi = pageIndex(g_tab);
-    static Lit pageNames[3] = {{nullptr, "Items", false}, {nullptr, "Journey", false}, {nullptr, "Map", false}};
+    static Lit pageNames[3] = {{nullptr, "道具", false}, {nullptr, "旅程", false}, {nullptr, "地图", false}};
     String* pnm = str(pageNames[pi]);
     DictAtlasEntry* pic = spr(kPages[pi].icon);
     int fx0 = 152, fx1 = 303, fy0 = 198, fy1 = 229, fcy = (fy0 + fy1) / 2 - 1;
     shape(d, fx0, fy0, fx1, fy1, 3, SEL, DARK, &SEL_HI);
     d.fill(fx0 + 2, fy1 - 2, fx1 - fx0 - 3, 2, EDGE);
     PS_LIT(tSel, "SELECT");
-    float totalW = measure(str(tSel), false).X + 6 + 5 + (pic ? pic->SourceRectangle.Width + 4 : 0) + measure(pnm, false).X;
+    float totalW = measure(str(tSel), false, kUiSmallPx).X + 6 + 5 + (pic ? pic->SourceRectangle.Width + 4 : 0) + measure(pnm, false).X;
     int sx = static_cast<int>((fx0 + fx1) / 2.0f - totalW / 2.0f);
     int nx = selectCap(d, sx, fcy);
     if (pic) { d.atlas(pic, nx, fcy - pic->SourceRectangle.Height / 2); nx += pic->SourceRectangle.Width + 4; }
@@ -800,7 +799,7 @@ void drawPauseTopCard(DrawCtx& d) {
     if (!gm) return;
     d.fill(0, 0, ps::TW, ps::TH, Color(0, 0, 0, 140));
     ps::parchment(d, 50, 40, 349, 199);
-    PS_LIT(lPaused, "PAUSED");
+    PS_LIT(lPaused, "已暂停");
     ps::banner(d, str(lPaused), ps::TW / 2, 48);
     ps::meander(d, 70, 330, 74);
 
@@ -843,21 +842,20 @@ void drawPauseTopCard(DrawCtx& d) {
     int pk = 0;
     String* place = placeNow(pk);
     if (place) {
-        std::string pt = place->utf8();
-        for (size_t pos = 0; (pos = pt.find("\\n", pos)) != std::string::npos;) pt.replace(pos, 2, " ");
-        for (size_t pos = 0; (pos = pt.find('\n', pos)) != std::string::npos;) pt.replace(pos, 1, " ");
+        std::string pt = normalizeUiBreaks(place->utf8());
+        std::replace(pt.begin(), pt.end(), '\n', ' ');
         static Fmt fPlace;
         if (!fvalid(fPlace, pk)) fset(fPlace, pk, managed(trimSpaces(pt).c_str()));
         if (DictAtlasEntry* mp = spr("dmap")) d.atlas(mp, 70, 158 - mp->SourceRectangle.Height / 2);
         say(d, fPlace.s, 88, 158, TXT2);
     }
     if (anyCheatOn()) {
-        PS_LIT(lCh, "CHEATS");
+        PS_LIT(lCh, "作弊");
         int tw = static_cast<int>(measure(str(lCh), false).X) + 10;
         shape(d, 330 - tw, 151, 330, 165, 3, RED_FILL, RED);
         say(d, str(lCh), 330 - tw / 2.0f, 158, ps::RED_TXT, 0);
     }
-    PS_LIT(lTip, "Press START to resume, or SELECT for bottom page.");
+    PS_LIT(lTip, "按 START 继续，或按 SELECT 操作下屏。");
     say(d, str(lTip), ps::TW / 2.0f, 181, TXT2, 0);
 }
 

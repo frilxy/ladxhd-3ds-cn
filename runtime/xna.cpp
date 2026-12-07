@@ -1725,12 +1725,10 @@ Graphics::Effect* readXnbEffect(XnbReader& r, String* assetName) {
         (void)r.readStr();
     }
     (void)r.readStr(); // fontName
-    uint16_t lineHeight = r.u16();
+    (void)r.u16(); // original HD lineHeight; the embedded 16px face owns the metrics
     (void)r.u16(); // spacing
     (void)r.u16(); // unk
-    auto* bf = ::System::gc_new<::MonoGame::Extended::BitmapFonts::BitmapFont>();
-    bf->lineHeight = (int32_t)lineHeight;
-    return bf;
+    return ::System::gc_new<::MonoGame::Extended::BitmapFonts::BitmapFont>();
 }
 
 std::string normalizeRelPath(const std::string& in) {

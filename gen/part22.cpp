@@ -2380,8 +2380,9 @@ auto ::ProjectZ::InGame::Graphics::Resources::LoadTextures(::Microsoft::Xna::Fra
     (::ProjectZ::InGame::Graphics::Resources::smallFont_redux = content->Load<::Microsoft::Xna::Framework::Graphics::SpriteFont*>(__S(3052)));
     (::ProjectZ::InGame::Graphics::Resources::smallFont_vwf = content->Load<::Microsoft::Xna::Framework::Graphics::SpriteFont*>(__S(3053)));
     (::ProjectZ::InGame::Graphics::Resources::smallFont_vwf_redux = content->Load<::Microsoft::Xna::Framework::Graphics::SpriteFont*>(__S(3054)));
-    (::ProjectZ::InGame::Graphics::Resources::smallFont_chn = content->Load<::MonoGame::Extended::BitmapFonts::BitmapFont*>(__S(3055)));
-    (::ProjectZ::InGame::Graphics::Resources::smallFont_chn_redux = content->Load<::MonoGame::Extended::BitmapFonts::BitmapFont*>(__S(3056)));
+    // The port supplies the Unicode glyphs; PC bitmap font XNBs are not needed.
+    (::ProjectZ::InGame::Graphics::Resources::smallFont_chn = ::System::gc_new<::MonoGame::Extended::BitmapFonts::BitmapFont>());
+    (::ProjectZ::InGame::Graphics::Resources::smallFont_chn_redux = ::ProjectZ::InGame::Graphics::Resources::smallFont_chn);
     (::ProjectZ::InGame::Graphics::Resources::SprTiledBlock = ::System::gc_new<::Microsoft::Xna::Framework::Graphics::Texture2D>(graphics, 2, 2));
     ::ProjectZ::InGame::Graphics::Resources::SprTiledBlock->SetData<::Microsoft::Xna::Framework::Color>(::System::Array<::Microsoft::Xna::Framework::Color>::Of({::Microsoft::Xna::Framework::Color::get_White(), ::Microsoft::Xna::Framework::Color::get_LightGray(), ::Microsoft::Xna::Framework::Color::get_LightGray(), ::Microsoft::Xna::Framework::Color::get_White()}));
     (::ProjectZ::InGame::Graphics::Resources::EditorEyeOpen = content->Load<::Microsoft::Xna::Framework::Graphics::Texture2D*>(__S(3057)));
@@ -2487,7 +2488,7 @@ auto ::ProjectZ::InGame::Graphics::Resources::LoadTexturesFromFolder(::System::S
         })))))
     {
 #ifdef __3DS__
-        // 3DS keeps only English at boot and swaps to Portuguese dynamically in RefreshDynamicResources.
+        // Common atlases stay on the base language. Optional localized art loads explicitly.
         if (!recurse && ::ProjectZ::InGame::Graphics::Resources::ParseAtlasTags(full).Item1 != ::ProjectZ::InGame::Graphics::Resources_AtlasLanguage::English)
             continue;
 #endif
@@ -2656,32 +2657,13 @@ auto ::ProjectZ::InGame::Graphics::Resources::SourceRectangle(::System::String* 
     return (::ProjectZ::InGame::Graphics::Resources::SpriteAtlas->TryGetValue(id, entry) ? entry->SourceRectangle : ::Microsoft::Xna::Framework::Rectangle::get_Empty());
 }
 
-// [perf-update] GetSprite is called ~15k times per overworld load; the atlas
-// search order used to be built as a new managed array on every call.
-namespace {
-struct __AtlasList {
-    ::System::Collections::Generic::Dictionary<::System::String*, ::ProjectZ::InGame::Graphics::DictAtlasEntry*>* a[3] = {};
-    int n = 0;
-    __AtlasList() {}
-    __AtlasList(std::initializer_list<::System::Collections::Generic::Dictionary<::System::String*, ::ProjectZ::InGame::Graphics::DictAtlasEntry*>*> l) { for (auto d : l) a[n++] = d; }
-    auto begin() const { return a; }
-    auto end() const { return a + n; }
-};
-} // namespace
-
+// [cn] UI and game icons use stable atlas entries; localized bitmap lettering
+// is opt-in (e.g. IntroScreen's title), not a change to shared sprite lookups.
 auto ::ProjectZ::InGame::Graphics::Resources::GetSpriteInternal(::System::String* id, bool variation) -> ::ProjectZ::InGame::Graphics::DictAtlasEntry* {
-    ::System::String* lang = ::ProjectZ::Game1::LanguageManager->CurrentLanguageCode;
-    __AtlasList atlases = ([&]() -> __AtlasList {  auto __t1 = ::System::ValueTuple<::System::String*, bool>(lang, variation); {  if (::System::String::op_Equality((__t1).Item1, __S(56)) && ((__t1).Item2 == false)) return __AtlasList({::ProjectZ::InGame::Graphics::Resources::SpriteAtlasChn, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlas}); } {  if (::System::String::op_Equality((__t1).Item1, __S(2939)) && ((__t1).Item2 == false)) return __AtlasList({::ProjectZ::InGame::Graphics::Resources::SpriteAtlasDeu, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlas}); } {  if (::System::String::op_Equality((__t1).Item1, __S(2940)) && ((__t1).Item2 == false)) return __AtlasList({::ProjectZ::InGame::Graphics::Resources::SpriteAtlasEsp, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlas}); } {  if (::System::String::op_Equality((__t1).Item1, __S(2941)) && ((__t1).Item2 == false)) return __AtlasList({::ProjectZ::InGame::Graphics::Resources::SpriteAtlasFre, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlas}); } {  if (::System::String::op_Equality((__t1).Item1, __S(2942)) && ((__t1).Item2 == false)) return __AtlasList({::ProjectZ::InGame::Graphics::Resources::SpriteAtlasInd, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlas}); } {  if (::System::String::op_Equality((__t1).Item1, __S(2943)) && ((__t1).Item2 == false)) return __AtlasList({::ProjectZ::InGame::Graphics::Resources::SpriteAtlasIta, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlas}); } {  if (::System::String::op_Equality((__t1).Item1, __S(2944)) && ((__t1).Item2 == false)) return __AtlasList({::ProjectZ::InGame::Graphics::Resources::SpriteAtlasPor, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlas}); } {  if (::System::String::op_Equality((__t1).Item1, __S(2945)) && ((__t1).Item2 == false)) return __AtlasList({::ProjectZ::InGame::Graphics::Resources::SpriteAtlasPor, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlas}); } {  if (::System::String::op_Equality((__t1).Item1, __S(2946)) && ((__t1).Item2 == false)) return __AtlasList({::ProjectZ::InGame::Graphics::Resources::SpriteAtlasRus, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlas}); } {  if (::System::String::op_Equality((__t1).Item1, __S(2947)) && ((__t1).Item2 == false)) return __AtlasList({::ProjectZ::InGame::Graphics::Resources::SpriteAtlasSwe, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlas}); } {  if (true && ((__t1).Item2 == false)) return __AtlasList({::ProjectZ::InGame::Graphics::Resources::SpriteAtlas}); } {  if (::System::String::op_Equality((__t1).Item1, __S(56)) && ((__t1).Item2 == true)) return __AtlasList({::ProjectZ::InGame::Graphics::Resources::SpriteAtlasChnRedux, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlasChn, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlas}); } {  if (::System::String::op_Equality((__t1).Item1, __S(2939)) && ((__t1).Item2 == true)) return __AtlasList({::ProjectZ::InGame::Graphics::Resources::SpriteAtlasDeuRedux, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlasDeu, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlas}); } {  if (::System::String::op_Equality((__t1).Item1, __S(2940)) && ((__t1).Item2 == true)) return __AtlasList({::ProjectZ::InGame::Graphics::Resources::SpriteAtlasEspRedux, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlasEsp, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlas}); } {  if (::System::String::op_Equality((__t1).Item1, __S(2941)) && ((__t1).Item2 == true)) return __AtlasList({::ProjectZ::InGame::Graphics::Resources::SpriteAtlasFreRedux, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlasFre, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlas}); } {  if (::System::String::op_Equality((__t1).Item1, __S(2942)) && ((__t1).Item2 == true)) return __AtlasList({::ProjectZ::InGame::Graphics::Resources::SpriteAtlasIndRedux, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlasInd, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlas}); } {  if (::System::String::op_Equality((__t1).Item1, __S(2943)) && ((__t1).Item2 == true)) return __AtlasList({::ProjectZ::InGame::Graphics::Resources::SpriteAtlasItaRedux, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlasIta, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlas}); } {  if (::System::String::op_Equality((__t1).Item1, __S(2944)) && ((__t1).Item2 == true)) return __AtlasList({::ProjectZ::InGame::Graphics::Resources::SpriteAtlasPorRedux, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlasPor, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlas}); } {  if (::System::String::op_Equality((__t1).Item1, __S(2945)) && ((__t1).Item2 == true)) return __AtlasList({::ProjectZ::InGame::Graphics::Resources::SpriteAtlasPorRedux, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlasPor, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlas}); } {  if (::System::String::op_Equality((__t1).Item1, __S(2946)) && ((__t1).Item2 == true)) return __AtlasList({::ProjectZ::InGame::Graphics::Resources::SpriteAtlasRusRedux, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlasRus, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlas}); } {  if (::System::String::op_Equality((__t1).Item1, __S(2947)) && ((__t1).Item2 == true)) return __AtlasList({::ProjectZ::InGame::Graphics::Resources::SpriteAtlasSweRedux, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlasSwe, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlas}); } {  if (true && ((__t1).Item2 == true)) return __AtlasList({::ProjectZ::InGame::Graphics::Resources::SpriteAtlasRedux, ::ProjectZ::InGame::Graphics::Resources::SpriteAtlas}); } return ::System::switch_fail<__AtlasList>(); }());
-    for (::System::Collections::Generic::Dictionary<::System::String*, ::ProjectZ::InGame::Graphics::DictAtlasEntry*>* atlas : atlases)
-    {
-        ::ProjectZ::InGame::Graphics::DictAtlasEntry* sprite{};
-        if (atlas->TryGetValue(id, sprite))
-        {
-            return sprite;
-        }
-    }
-    ::ProjectZ::InGame::Graphics::DictAtlasEntry* fallback{};
-    return (::ProjectZ::InGame::Graphics::Resources::SpriteAtlas->TryGetValue(id, fallback) ? fallback : static_cast<::ProjectZ::InGame::Graphics::DictAtlasEntry*>(nullptr));
+    ::ProjectZ::InGame::Graphics::DictAtlasEntry* sprite = nullptr;
+    if (variation && SpriteAtlasRedux->TryGetValue(id, sprite) && sprite && sprite->Texture && !sprite->Texture->disposed) return sprite;
+    if (SpriteAtlas->TryGetValue(id, sprite) && sprite && sprite->Texture && !sprite->Texture->disposed) return sprite;
+    return nullptr;
 }
 
 auto ::ProjectZ::InGame::Graphics::Resources::GetSprite(::System::String* id) -> ::ProjectZ::InGame::Graphics::DictAtlasEntry* {
@@ -2713,96 +2695,8 @@ auto ::ProjectZ::InGame::Graphics::Resources::LoadTilesetSizes() -> void {
     }
 }
 
-#ifdef __3DS__
-namespace {
-bool wantPortuguese3ds() {
-    auto* lm = ::ProjectZ::Game1::LanguageManager;
-    if (!lm || !lm->CurrentLanguageCode) return false;
-    auto* c = lm->CurrentLanguageCode;
-    return ::System::String::op_Equality(c, __S(2944)) || ::System::String::op_Equality(c, __S(2945));
-}
-
-void swapLocalizedTextures3ds() {
-    using Resources = ::ProjectZ::InGame::Graphics::Resources;
-    using Tex = ::Microsoft::Xna::Framework::Graphics::Texture2D;
-    static bool s_loadedPor = false;
-    bool wantPor = wantPortuguese3ds();
-    if (wantPor == s_loadedPor) return;
-
-    auto* curScreen = ::ProjectZ::Game1::ScreenManager ? ::ProjectZ::Game1::ScreenManager->get_CurrentScreenId() : nullptr;
-    bool inWorld = (curScreen && curScreen->utf8() == "GAME");
-
-    struct LocPair {
-        int32_t dirId;
-        int32_t engId;
-        int32_t porId;
-        Tex** fEng;
-        Tex** fPor;
-    };
-    const LocPair pairs[] = {
-        { 2951, 3721, 3728, &::ProjectZ::InGame::Screens::IntroScreen::_sprIntro_eng, &::ProjectZ::InGame::Screens::IntroScreen::_sprIntro_por },
-        { 2961, 2962, 2969, &Resources::SprPhotosEng,      &Resources::SprPhotosPor },
-        { 2961, 2972, 2979, &Resources::SprPhotosEngRedux, &Resources::SprPhotosPorRedux },
-        {   -1, 2982, 2989, nullptr,                       nullptr },
-        { 2993, 3005, 3012, &Resources::SprObjectsEng,     &Resources::SprObjectsPor },
-        { 2993, 3015, 3022, &Resources::SprMiniMapEng,     &Resources::SprMiniMapPor },
-        { 2993, 3025, 3032, &Resources::SprItemEng,        &Resources::SprItemPor },
-        { 2993, 3035, 3042, &Resources::SprItemEngRedux,   &Resources::SprItemPorRedux },
-    };
-
-    if (!wantPor) {
-        if (Resources::SpriteAtlasPor) Resources::SpriteAtlasPor->Clear();
-        if (Resources::SpriteAtlasPorRedux) Resources::SpriteAtlasPorRedux->Clear();
-    }
-
-    for (const auto& p : pairs) {
-        ::System::String* oldKey = __S(wantPor ? p.engId : p.porId);
-        ::System::String* newKey = __S(wantPor ? p.porId : p.engId);
-        Tex** oldField = wantPor ? p.fEng : p.fPor;
-        Tex** newField = wantPor ? p.fPor : p.fEng;
-
-        Tex* oldTex = oldField ? *oldField : nullptr;
-        if (!oldTex) Resources::TextureList->TryGetValue(oldKey, oldTex);
-
-        Tex* newTex = newField ? *newField : nullptr;
-        if (!newTex || newTex->disposed) {
-            Resources::TextureList->TryGetValue(newKey, newTex);
-            // [langfix] going back to English: the eng key was aliased to the _por texture
-            if (newTex && newTex == oldTex) newTex = nullptr;
-        }
-        if (!newTex || newTex->disposed) {
-            ::System::String* path = (p.dirId >= 0)
-                ? ::System::IO::Path::Combine(::ProjectZ::InGame::Things::Values::PathDataFolder, __S(p.dirId), newKey)
-                : ::System::IO::Path::Combine(::ProjectZ::InGame::Things::Values::PathDataFolder, newKey);
-            try {
-                Resources::LoadTextureInternal(newTex, path);
-            } catch (...) {
-                newTex = nullptr;
-            }
-        }
-        if (newTex && !newTex->disposed) {
-            if (newField) *newField = newTex;
-            Resources::TextureList->set_Item(newKey, newTex);
-            if (wantPor) Resources::TextureList->set_Item(oldKey, newTex);
-            if (oldTex && oldTex != newTex) {
-                Resources::RepointAtlasEntries(oldTex, newTex);
-                if (!inWorld) {
-                    oldTex->Dispose();
-                    if (oldField) *oldField = nullptr;
-                    if (!wantPor) Resources::TextureList->Remove(oldKey);
-                }
-            }
-        }
-    }
-    s_loadedPor = wantPor;
-}
-} // namespace
-#endif
-
 auto ::ProjectZ::InGame::Graphics::Resources::RefreshDynamicResources() -> void {
-#ifdef __3DS__
-    swapLocalizedTextures3ds();
-#endif
+    // Do not alias or dispose the base textures during a text language refresh.
     ::ProjectZ::Game1::GameManager->InGameOverlay->RefreshPhotoOverlay();
     ::ProjectZ::Game1::ScreenManager->Intro->RefreshIntroResources();
     ::ProjectZ::InGame::Graphics::ItemDrawHelper::RefreshImagesUI();
@@ -2817,36 +2711,15 @@ auto ::ProjectZ::InGame::Graphics::Resources::get_ChinaFont() -> ::MonoGame::Ext
 }
 
 auto ::ProjectZ::InGame::Graphics::Resources::get_SprObjects() -> ::Microsoft::Xna::Framework::Graphics::Texture2D* {
-#ifdef __3DS__
-    auto* t = wantPortuguese3ds() ? ::ProjectZ::InGame::Graphics::Resources::SprObjectsPor : ::ProjectZ::InGame::Graphics::Resources::SprObjectsEng;
-    return t ? t : (::ProjectZ::InGame::Graphics::Resources::SprObjectsEng ? ::ProjectZ::InGame::Graphics::Resources::SprObjectsEng : ::ProjectZ::InGame::Graphics::Resources::SprObjectsPor);
-#else
-    return ([&]() -> ::Microsoft::Xna::Framework::Graphics::Texture2D* {  auto __t1 = ::ProjectZ::Game1::LanguageManager->CurrentLanguageCode; {  if (::System::String::op_Equality(__t1, __S(56))) return ::ProjectZ::InGame::Graphics::Resources::SprObjectsChn; } {  if (::System::String::op_Equality(__t1, __S(2939))) return ::ProjectZ::InGame::Graphics::Resources::SprObjectsDeu; } {  if (::System::String::op_Equality(__t1, __S(2940))) return ::ProjectZ::InGame::Graphics::Resources::SprObjectsEsp; } {  if (::System::String::op_Equality(__t1, __S(2941))) return ::ProjectZ::InGame::Graphics::Resources::SprObjectsFre; } {  if (::System::String::op_Equality(__t1, __S(2942))) return ::ProjectZ::InGame::Graphics::Resources::SprObjectsInd; } {  if (::System::String::op_Equality(__t1, __S(2943))) return ::ProjectZ::InGame::Graphics::Resources::SprObjectsIta; } {  if (::System::String::op_Equality(__t1, __S(2944))) return ::ProjectZ::InGame::Graphics::Resources::SprObjectsPor; } {  if (::System::String::op_Equality(__t1, __S(2945))) return ::ProjectZ::InGame::Graphics::Resources::SprObjectsPor; } {  if (::System::String::op_Equality(__t1, __S(2946))) return ::ProjectZ::InGame::Graphics::Resources::SprObjectsRus; } {  if (::System::String::op_Equality(__t1, __S(2947))) return ::ProjectZ::InGame::Graphics::Resources::SprObjectsSwe; } {  if (true) return ::ProjectZ::InGame::Graphics::Resources::SprObjectsEng; } return ::System::switch_fail<::Microsoft::Xna::Framework::Graphics::Texture2D*>(); }());
-#endif
+    return SprObjectsEng;
 }
 
 auto ::ProjectZ::InGame::Graphics::Resources::get_SprMiniMap() -> ::Microsoft::Xna::Framework::Graphics::Texture2D* {
-#ifdef __3DS__
-    auto* t = wantPortuguese3ds() ? ::ProjectZ::InGame::Graphics::Resources::SprMiniMapPor : ::ProjectZ::InGame::Graphics::Resources::SprMiniMapEng;
-    return t ? t : (::ProjectZ::InGame::Graphics::Resources::SprMiniMapEng ? ::ProjectZ::InGame::Graphics::Resources::SprMiniMapEng : ::ProjectZ::InGame::Graphics::Resources::SprMiniMapPor);
-#else
-    return ([&]() -> ::Microsoft::Xna::Framework::Graphics::Texture2D* {  auto __t1 = ::ProjectZ::Game1::LanguageManager->CurrentLanguageCode; {  if (::System::String::op_Equality(__t1, __S(56))) return ::ProjectZ::InGame::Graphics::Resources::SprMiniMapChn; } {  if (::System::String::op_Equality(__t1, __S(2939))) return ::ProjectZ::InGame::Graphics::Resources::SprMiniMapDeu; } {  if (::System::String::op_Equality(__t1, __S(2940))) return ::ProjectZ::InGame::Graphics::Resources::SprMiniMapEsp; } {  if (::System::String::op_Equality(__t1, __S(2941))) return ::ProjectZ::InGame::Graphics::Resources::SprMiniMapFre; } {  if (::System::String::op_Equality(__t1, __S(2942))) return ::ProjectZ::InGame::Graphics::Resources::SprMiniMapInd; } {  if (::System::String::op_Equality(__t1, __S(2943))) return ::ProjectZ::InGame::Graphics::Resources::SprMiniMapIta; } {  if (::System::String::op_Equality(__t1, __S(2944))) return ::ProjectZ::InGame::Graphics::Resources::SprMiniMapPor; } {  if (::System::String::op_Equality(__t1, __S(2945))) return ::ProjectZ::InGame::Graphics::Resources::SprMiniMapPor; } {  if (::System::String::op_Equality(__t1, __S(2946))) return ::ProjectZ::InGame::Graphics::Resources::SprMiniMapRus; } {  if (::System::String::op_Equality(__t1, __S(2947))) return ::ProjectZ::InGame::Graphics::Resources::SprMiniMapSwe; } {  if (true) return ::ProjectZ::InGame::Graphics::Resources::SprMiniMapEng; } return ::System::switch_fail<::Microsoft::Xna::Framework::Graphics::Texture2D*>(); }());
-#endif
+    return SprMiniMapEng;
 }
 
 auto ::ProjectZ::InGame::Graphics::Resources::get_SprItem() -> ::Microsoft::Xna::Framework::Graphics::Texture2D* {
-#ifdef __3DS__
-    bool por = wantPortuguese3ds();
-    auto* t = ::ProjectZ::InGame::Things::GameSettings::Uncensored
-        ? (por ? ::ProjectZ::InGame::Graphics::Resources::SprItemPorRedux : ::ProjectZ::InGame::Graphics::Resources::SprItemEngRedux)
-        : (por ? ::ProjectZ::InGame::Graphics::Resources::SprItemPor : ::ProjectZ::InGame::Graphics::Resources::SprItemEng);
-    if (t) return t;
-    return ::ProjectZ::InGame::Things::GameSettings::Uncensored
-        ? (::ProjectZ::InGame::Graphics::Resources::SprItemEngRedux ? ::ProjectZ::InGame::Graphics::Resources::SprItemEngRedux : ::ProjectZ::InGame::Graphics::Resources::SprItemPorRedux)
-        : (::ProjectZ::InGame::Graphics::Resources::SprItemEng ? ::ProjectZ::InGame::Graphics::Resources::SprItemEng : ::ProjectZ::InGame::Graphics::Resources::SprItemPor);
-#else
-    return ([&]() -> ::Microsoft::Xna::Framework::Graphics::Texture2D* {  auto __t1 = ::System::ValueTuple<::System::String*, bool>(::ProjectZ::Game1::LanguageManager->CurrentLanguageCode, ::ProjectZ::InGame::Things::GameSettings::Uncensored); {  if (::System::String::op_Equality((__t1).Item1, __S(56)) && ((__t1).Item2 == false)) return ::ProjectZ::InGame::Graphics::Resources::SprItemChn; } {  if (::System::String::op_Equality((__t1).Item1, __S(2939)) && ((__t1).Item2 == false)) return ::ProjectZ::InGame::Graphics::Resources::SprItemDeu; } {  if (::System::String::op_Equality((__t1).Item1, __S(2940)) && ((__t1).Item2 == false)) return ::ProjectZ::InGame::Graphics::Resources::SprItemEsp; } {  if (::System::String::op_Equality((__t1).Item1, __S(2941)) && ((__t1).Item2 == false)) return ::ProjectZ::InGame::Graphics::Resources::SprItemFre; } {  if (::System::String::op_Equality((__t1).Item1, __S(2942)) && ((__t1).Item2 == false)) return ::ProjectZ::InGame::Graphics::Resources::SprItemInd; } {  if (::System::String::op_Equality((__t1).Item1, __S(2943)) && ((__t1).Item2 == false)) return ::ProjectZ::InGame::Graphics::Resources::SprItemIta; } {  if (::System::String::op_Equality((__t1).Item1, __S(2944)) && ((__t1).Item2 == false)) return ::ProjectZ::InGame::Graphics::Resources::SprItemPor; } {  if (::System::String::op_Equality((__t1).Item1, __S(2945)) && ((__t1).Item2 == false)) return ::ProjectZ::InGame::Graphics::Resources::SprItemPor; } {  if (::System::String::op_Equality((__t1).Item1, __S(2946)) && ((__t1).Item2 == false)) return ::ProjectZ::InGame::Graphics::Resources::SprItemRus; } {  if (::System::String::op_Equality((__t1).Item1, __S(2947)) && ((__t1).Item2 == false)) return ::ProjectZ::InGame::Graphics::Resources::SprItemSwe; } {  if (true && ((__t1).Item2 == false)) return ::ProjectZ::InGame::Graphics::Resources::SprItemEng; } {  if (::System::String::op_Equality((__t1).Item1, __S(56)) && ((__t1).Item2 == true)) return ::ProjectZ::InGame::Graphics::Resources::SprItemChnRedux; } {  if (::System::String::op_Equality((__t1).Item1, __S(2939)) && ((__t1).Item2 == true)) return ::ProjectZ::InGame::Graphics::Resources::SprItemDeuRedux; } {  if (::System::String::op_Equality((__t1).Item1, __S(2940)) && ((__t1).Item2 == true)) return ::ProjectZ::InGame::Graphics::Resources::SprItemEspRedux; } {  if (::System::String::op_Equality((__t1).Item1, __S(2941)) && ((__t1).Item2 == true)) return ::ProjectZ::InGame::Graphics::Resources::SprItemFreRedux; } {  if (::System::String::op_Equality((__t1).Item1, __S(2942)) && ((__t1).Item2 == true)) return ::ProjectZ::InGame::Graphics::Resources::SprItemIndRedux; } {  if (::System::String::op_Equality((__t1).Item1, __S(2943)) && ((__t1).Item2 == true)) return ::ProjectZ::InGame::Graphics::Resources::SprItemItaRedux; } {  if (::System::String::op_Equality((__t1).Item1, __S(2944)) && ((__t1).Item2 == true)) return ::ProjectZ::InGame::Graphics::Resources::SprItemPorRedux; } {  if (::System::String::op_Equality((__t1).Item1, __S(2945)) && ((__t1).Item2 == true)) return ::ProjectZ::InGame::Graphics::Resources::SprItemPorRedux; } {  if (::System::String::op_Equality((__t1).Item1, __S(2946)) && ((__t1).Item2 == true)) return ::ProjectZ::InGame::Graphics::Resources::SprItemRusRedux; } {  if (::System::String::op_Equality((__t1).Item1, __S(2947)) && ((__t1).Item2 == true)) return ::ProjectZ::InGame::Graphics::Resources::SprItemSweRedux; } {  if (true && ((__t1).Item2 == true)) return ::ProjectZ::InGame::Graphics::Resources::SprItemEngRedux; } return ::System::switch_fail<::Microsoft::Xna::Framework::Graphics::Texture2D*>(); }());
-#endif
+    return ::ProjectZ::InGame::Things::GameSettings::Uncensored && SprItemEngRedux ? SprItemEngRedux : SprItemEng;
 }
 
 // ---- GameManager.cs

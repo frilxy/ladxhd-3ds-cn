@@ -1,4 +1,12 @@
-# ladxhd-3ds
+# ladxhd-3ds-cn
+
+本仓库是 [ladxhd-3ds](https://github.com/MBaliver/ladxhd-3ds) 的简体中文分支。下屏使用简中文案并移除了语言选项；上屏优先加载用户自备的 HD 简中语言包。下屏使用 Fusion Pixel 8／10／12 px，上屏 HD 中文正文使用 GNU Unifont 16 px，详见[字库说明](<fonts/README.md>)。
+
+- 从本仓库的 [GitHub Actions](https://github.com/frilxy/ladxhd-3ds-cn/actions) 下载成功构建的 3DSX 工件，并使用 Homebrew Launcher 启动。
+- 自备 HD 2.0.6 的 `Data` 与 `Content`，按下方步骤放到 SD 卡。中文内容依赖 `Data/Languages/chn.lng`、`dialog_chn.lng` 和 `achieve_chn.lng`；有完整简中语言包时默认使用中文，缺少时 HD 内容回退英语，下屏移植文案仍是中文。
+- 通用道具、地图、菜单图标沿用基础图集，不随文本语言切换；若自备资源有完整中文标题素材则优先使用。仓库和构建工件不分发 HD 游戏资源。
+
+## 上游说明
 
 A native Nintendo 3DS port of **Link's Awakening DX HD**, the fan-made PC remake, rebuilt around two screens:
 the game plays on the top screen and the touch screen holds your items, map, quest progress and menus.

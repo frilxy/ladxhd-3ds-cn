@@ -1,5 +1,7 @@
 // Generated. Do not edit.
 #include "types_impl.h"
+#include "cn_font.h"
+#include <string_view>
 namespace dual { extern int g_hudPanel; }   // [hudpanel] runtime/dual_screen.cpp
 // ---- UiScrollableList.cs
 auto ::ProjectZ::Base::UI::UiScrollableList::__ctor(::Microsoft::Xna::Framework::Rectangle rectangle, ::System::String* elementId, ::System::String* screen, ::System::Delegate<void(::ProjectZ::Base::UI::UiElement*)>* update) -> ::ProjectZ::Base::UI::UiScrollableList* {
@@ -3443,6 +3445,70 @@ auto ::ProjectZ::InGame::Overlay::Sequences::ShrineSequence::Update() -> void {
     }
 }
 
+namespace {
+bool useChineseDialog() {
+    auto* lang = ::ProjectZ::Game1::LanguageManager;
+    return lang && ::System::String::op_Equality(lang->CurrentLanguageCode, __S(56));
+}
+
+int dialogLineHeight() {
+    return useChineseDialog() ? ::ProjectZ::InGame::Graphics::DrawHelper::get_LineSpacing() : ::ProjectZ::InGame::Graphics::Resources::GameFontHeight;
+}
+
+// Chinese line breaking needs the same advances as rendering, including mixed ASCII.
+// Keep LF/FF (dialogue scroll/page controls) intact, and preserve {centered lines}.
+::System::String* wrapChineseDialog(::System::String* input, int budget) {
+    const auto& text = input->s;
+    std::u16string out;
+    out.reserve(text.size());
+    using DrawHelper = ::ProjectZ::InGame::Graphics::DrawHelper;
+    const auto width = [](const std::u16string& part) -> float {
+        return part.empty() ? 0.0f : DrawHelper::MeasureString(::System::String::New(part)).X;
+    };
+    const float space = std::max(1.0f, width(u" "));
+    const auto append = [&](std::u16string_view line, bool center) {
+        for (size_t i = 0; i < line.size();) {
+            size_t take = 0, lastSpace = std::u16string_view::npos;
+            while (i + take < line.size()) {
+                size_t next = take + 1;
+                if (line[i + take] >= 0xd800 && line[i + take] <= 0xdbff && i + next < line.size() && line[i + next] >= 0xdc00 && line[i + next] <= 0xdfff) ++next;
+                if (take != 0 && width(std::u16string(line.substr(i, next))) > static_cast<float>(budget)) {
+                    if (line[i + take] == u' ') lastSpace = take;
+                    break;
+                }
+                if (line[i + take] == u' ' && take != 0) lastSpace = take;
+                take = next;
+            }
+            const bool soft = i + take < line.size() && lastSpace != std::u16string_view::npos;
+            if (soft) take = lastSpace;
+            const std::u16string row(line.substr(i, take));
+            if (center) out.append(static_cast<size_t>(std::max(0.0f, (budget - width(row)) / (2 * space))), u' ');
+            out += row;
+            i += take;
+            if (soft) while (i < line.size() && line[i] == u' ') ++i;
+            if (i < line.size()) out += u'\n';
+        }
+    };
+    for (size_t start = 0; start < text.size();) {
+        const size_t end = text.find_first_of(u"\n\f", start);
+        const size_t stop = end == std::u16string::npos ? text.size() : end;
+        std::u16string_view line(text.data() + start, stop - start);
+        while (!line.empty()) {
+            const size_t open = line.find(u'{');
+            const size_t close = open == std::u16string_view::npos ? open : line.find(u'}', open + 1);
+            if (close == std::u16string_view::npos) { append(line, false); break; }
+            if (open > 0) { append(line.substr(0, open), false); out += u'\n'; }
+            append(line.substr(open + 1, close - open - 1), true);
+            line.remove_prefix(close + 1);
+            if (!line.empty()) out += u'\n';
+        }
+        if (stop < text.size()) out += text[stop];
+        start = stop + 1;
+    }
+    return ::System::String::New(std::move(out));
+}
+} // namespace
+
 // ---- TextboxOverlay.cs
 auto ::ProjectZ::InGame::Overlay::TextboxOverlay::__ctor() -> ::ProjectZ::InGame::Overlay::TextboxOverlay* {
     this->_scrollSpeed = 20;
@@ -3556,7 +3622,7 @@ auto ::ProjectZ::InGame::Overlay::TextboxOverlay::Update() -> void {
                 int32_t padding = static_cast<int32_t>(((this->_textboxChoice->at(i)).SelectionPercentage * this->_uiScale));
                 (this->_textboxBackgroundChoice->at(i)->BackgroundColor = ((::Microsoft::Xna::Framework::Color::Lerp(this->_backgroundColor, this->_fontColor, (this->_textboxChoice->at(i)).SelectionPercentage) * this->_currentOpacity) * (this->_textboxChoice->at(i)).Percentage));
                 (this->_textboxBackgroundChoice->at(i)->BlurColor = ((::ProjectZ::InGame::Things::Values::TextboxBlurColor * this->_currentOpacity) * (this->_textboxChoice->at(i)).Percentage));
-                (this->_textboxBackgroundChoice->at(i)->Rectangle = ::Microsoft::Xna::Framework::Rectangle(static_cast<int32_t>((((static_cast<float>((((this->_dialogBoxRectangle).X + (this->_dialogBoxRectangle).Width) - (this->_choiceWidth * (this->_choices->get_Length() - i)))) - ((3.0f * this->_uiScale) * static_cast<float>(((this->_choices->get_Length() - 1) - i)))) - static_cast<float>(padding)) - this->_uiScale)), static_cast<int32_t>(((((static_cast<float>((this->_dialogBoxRectangle).Y) + (static_cast<float>(choicePositionY) * this->_uiScale)) + static_cast<float>(static_cast<int32_t>(this->_textboxOffsetY))) - static_cast<float>(padding)) + static_cast<float>(static_cast<int32_t>(((::System::Math::Sin(((static_cast<double>((1.0f - (this->_textboxChoice->at(i)).Percentage)) * 3.141592653589793) / 2.0)) * 4.0) * static_cast<double>(this->_uiScale)))))), (this->_choiceWidth + (2 * padding)), static_cast<int32_t>(((static_cast<float>((::ProjectZ::InGame::Graphics::Resources::GameFontHeight + 4)) * this->_uiScale) + static_cast<float>((2 * padding))))));
+                (this->_textboxBackgroundChoice->at(i)->Rectangle = ::Microsoft::Xna::Framework::Rectangle(static_cast<int32_t>((((static_cast<float>((((this->_dialogBoxRectangle).X + (this->_dialogBoxRectangle).Width) - (this->_choiceWidth * (this->_choices->get_Length() - i)))) - ((3.0f * this->_uiScale) * static_cast<float>(((this->_choices->get_Length() - 1) - i)))) - static_cast<float>(padding)) - this->_uiScale)), static_cast<int32_t>(((((static_cast<float>((this->_dialogBoxRectangle).Y) + (static_cast<float>(choicePositionY) * this->_uiScale)) + static_cast<float>(static_cast<int32_t>(this->_textboxOffsetY))) - static_cast<float>(padding)) + static_cast<float>(static_cast<int32_t>(((::System::Math::Sin(((static_cast<double>((1.0f - (this->_textboxChoice->at(i)).Percentage)) * 3.141592653589793) / 2.0)) * 4.0) * static_cast<double>(this->_uiScale)))))), (this->_choiceWidth + (2 * padding)), static_cast<int32_t>(((static_cast<float>((dialogLineHeight() + 4)) * this->_uiScale) + static_cast<float>((2 * padding))))));
             }
         }
     }
@@ -3593,8 +3659,8 @@ auto ::ProjectZ::InGame::Overlay::TextboxOverlay::DrawTop(::Microsoft::Xna::Fram
     if (this->_textScrolling)
     {
         float scrollPercentage = (this->_scrollCounter / 125.0f);
-        (scrollOffset = ((scrollPercentage * static_cast<float>(::ProjectZ::InGame::Graphics::Resources::GameFontHeight)) * this->_uiScale));
-        ::ProjectZ::InGame::Graphics::DrawHelper::DrawString_SpriteBatch_s_Vector2_Color_f_Vector2_f_SpriteEffects_f(spriteBatch, this->_scrollText, ::Microsoft::Xna::Framework::Vector2(static_cast<float>((this->DialogBoxTextBox).X), ((((static_cast<float>((this->DialogBoxTextBox).Y) + this->_textboxOffsetY) - (static_cast<float>(::ProjectZ::InGame::Graphics::Resources::GameFontHeight) * this->_uiScale)) + scrollOffset) + (static_cast<float>(this->_textOffsetY) * this->_uiScale))), ((this->_fontColor * this->_currentOpacity) * ::System::Math::Clamp(((scrollPercentage * 2.0f) - 1.0f), 0.0f, 1.0f)), 0.0f, ::Microsoft::Xna::Framework::Vector2::get_Zero(), this->_uiScale, static_cast<::Microsoft::Xna::Framework::Graphics::SpriteEffects>(0), 0.0f);
+        (scrollOffset = ((scrollPercentage * static_cast<float>(dialogLineHeight())) * this->_uiScale));
+        ::ProjectZ::InGame::Graphics::DrawHelper::DrawString_SpriteBatch_s_Vector2_Color_f_Vector2_f_SpriteEffects_f(spriteBatch, this->_scrollText, ::Microsoft::Xna::Framework::Vector2(static_cast<float>((this->DialogBoxTextBox).X), ((((static_cast<float>((this->DialogBoxTextBox).Y) + this->_textboxOffsetY) - (static_cast<float>(dialogLineHeight()) * this->_uiScale)) + scrollOffset) + (static_cast<float>(this->_textOffsetY) * this->_uiScale))), ((this->_fontColor * this->_currentOpacity) * ::System::Math::Clamp(((scrollPercentage * 2.0f) - 1.0f), 0.0f, 1.0f)), 0.0f, ::Microsoft::Xna::Framework::Vector2::get_Zero(), this->_uiScale, static_cast<::Microsoft::Xna::Framework::Graphics::SpriteEffects>(0), 0.0f);
     }
     ::ProjectZ::InGame::Graphics::DrawHelper::DrawString_SpriteBatch_s_Vector2_Color_f_Vector2_f_SpriteEffects_f(spriteBatch, this->_strDialog, ::Microsoft::Xna::Framework::Vector2(static_cast<float>((this->DialogBoxTextBox).X), (((static_cast<float>((this->DialogBoxTextBox).Y) + this->_textboxOffsetY) + scrollOffset) + (static_cast<float>(this->_textOffsetY) * this->_uiScale))), (this->_fontColor * this->_currentOpacity), 0.0f, ::Microsoft::Xna::Framework::Vector2::get_Zero(), this->_uiScale, static_cast<::Microsoft::Xna::Framework::Graphics::SpriteEffects>(0), 0.0f);
     if (((!this->_running) && (!this->_end)))
@@ -3827,6 +3893,15 @@ auto ::ProjectZ::InGame::Overlay::TextboxOverlay::SetUpDialogBox() -> void {
     (this->_letterSize = ::Microsoft::Xna::Framework::Point(static_cast<int32_t>((::ProjectZ::InGame::Graphics::DrawHelper::MeasureString(__S(17))).X), static_cast<int32_t>((::ProjectZ::InGame::Graphics::DrawHelper::MeasureString(__S(17))).Y)));
     (this->_dialogBoxWidth = ((((this->_letterSize).X * this->MaxCharacters) + this->_paddingLeft) + this->_paddingRight));
     (this->_dialogBoxHeight = (((this->_letterSize).Y * this->MaxLines) + (this->_paddingV * 2)));
+    if (useChineseDialog()) {
+        // A 16 px glyph cannot use the old count-based width. Preserve the original
+        // nominal 8 px-per-cell box, capped to the actual screen at 1x/2x.
+        const int padding = this->_paddingLeft + this->_paddingRight;
+        const int screenWidth = ::ProjectZ::Game1::WindowWidth;
+        const int maxWidth = screenWidth > 0 ? static_cast<int>((screenWidth - 16) / std::max(1.0f, this->_uiScale)) : 208 + padding;
+        this->_dialogBoxWidth = std::max(16 + padding, std::min(8 * this->MaxCharacters + padding, maxWidth));
+        this->_dialogBoxHeight = dialogLineHeight() * this->MaxLines + this->_paddingV * 2;
+    }
     (this->_dialogBoxRectangle = ::Microsoft::Xna::Framework::Rectangle(static_cast<int32_t>(((static_cast<float>((::ProjectZ::Game1::WindowWidth / 2)) - ((static_cast<float>(this->_dialogBoxWidth) * this->_uiScale) / 2.0f)) + (static_cast<float>(this->textbox_offset_x) * this->_uiScale))), static_cast<int32_t>((((static_cast<float>(::ProjectZ::Game1::WindowHeight) - (this->_uiScale * static_cast<float>(this->_dialogBoxHeight))) - (this->_uiScale * static_cast<float>(this->_textboxMargin))) + (static_cast<float>(this->textbox_offset_y) * this->_uiScale))), static_cast<int32_t>((static_cast<float>(this->_dialogBoxWidth) * this->_uiScale)), static_cast<int32_t>((static_cast<float>(this->_dialogBoxHeight) * this->_uiScale))));
     (this->DialogBoxTextBox = ::Microsoft::Xna::Framework::Rectangle(static_cast<int32_t>((static_cast<float>((this->_dialogBoxRectangle).X) + (static_cast<float>(this->_paddingLeft) * this->_uiScale))), static_cast<int32_t>((static_cast<float>((this->_dialogBoxRectangle).Y) + (static_cast<float>(this->_paddingV) * this->_uiScale))), static_cast<int32_t>((static_cast<float>((this->_dialogBoxRectangle).Width) - (static_cast<float>((this->_paddingLeft + this->_paddingRight)) * this->_uiScale))), static_cast<int32_t>((static_cast<float>((this->_dialogBoxRectangle).Height) - (static_cast<float>((this->_paddingV * 2)) * this->_uiScale)))));
     (this->_textboxBackground->Rectangle = this->_dialogBoxRectangle);
@@ -3843,6 +3918,7 @@ auto ::ProjectZ::InGame::Overlay::TextboxOverlay::StartDialog(::System::String* 
     (this->_skipToEnd = false);
     (this->_scrollSpeed = 20);
     (this->_textScrollCounter = 0.0f);
+    if (useChineseDialog()) this->SetUpDialogBox();
     (this->_strFullText = this->SetUpString(dialogText));
     (this->_textOffsetY = this->CalculateTextOffsetY(this->_strFullText));
     (this->_strDialog = __S(0));
@@ -3866,6 +3942,7 @@ auto ::ProjectZ::InGame::Overlay::TextboxOverlay::StartChoice(::System::String* 
     (this->_scrollSpeed = 20);
     (this->_textScrollCounter = 0.0f);
     (this->_choiceKey = choiceKey);
+    if (useChineseDialog()) this->SetUpDialogBox();
     (this->_strFullText = this->SetUpString(choiceText));
     (this->_textOffsetY = this->CalculateTextOffsetY(this->_strFullText));
     (this->_choices = choices);
@@ -3895,34 +3972,23 @@ auto ::ProjectZ::InGame::Overlay::TextboxOverlay::ResetChoice() -> void {
 }
 
 auto ::ProjectZ::InGame::Overlay::TextboxOverlay::ReplaceKeys(::System::String* inputString) -> ::System::String* {
-    ::System::String* outputString = inputString;
-    int32_t openIndex = int32_t{};
-    int32_t closeIndex = int32_t{};
-    do
-    {
-        (openIndex = inputString->IndexOf((char16_t)91));
-        (closeIndex = (openIndex + 1));
-        if ((openIndex != -1))
-        {
-            (closeIndex = inputString->IndexOf((char16_t)93, (closeIndex + 1)));
-            if ((closeIndex != -1))
-            {
-                ::System::String* stringKey = inputString->Substring((openIndex + 1), ((closeIndex - openIndex) - 1));
-                ::System::String* value = ::ProjectZ::Game1::GameManager->SaveManager->GetString_s(stringKey);
-                if (!::System::String::op_Equality(value, static_cast<::System::String*>(nullptr)))
-                {
-                    (inputString = inputString->Remove(openIndex, ((closeIndex - openIndex) + 1)));
-                    (inputString = inputString->Insert(openIndex, value));
-                }
-            }
-            else
-            {
-                break;
-            }
+    if (!inputString) return nullptr;
+    int32_t cursor = 0;
+    while (cursor < inputString->get_Length()) {
+        const int32_t open = inputString->IndexOf((char16_t)91, cursor);
+        if (open < 0 || open + 1 >= inputString->get_Length()) break;
+        const int32_t close = inputString->IndexOf((char16_t)93, open + 1);
+        if (close < 0) break;
+        auto* key = inputString->Substring(open + 1, close - open - 1);
+        auto* value = ::ProjectZ::Game1::GameManager->SaveManager->GetString_s(key);
+        if (value) {
+            inputString = inputString->Remove(open, close - open + 1)->Insert(open, value);
+            cursor = open + value->get_Length();
+        } else {
+            cursor = close + 1;
         }
     }
-    while ((openIndex != -1));
-    return outputString;
+    return inputString;
 }
 
 auto ::ProjectZ::InGame::Overlay::TextboxOverlay::SetUpString(::System::String* inputString) -> ::System::String* {
@@ -3946,7 +4012,7 @@ auto ::ProjectZ::InGame::Overlay::TextboxOverlay::CalculateTextOffsetY(::System:
         }));
     if ((lineBreaks < 2))
     {
-        return ((((this->MaxLines - lineBreaks) - 1) * ::ProjectZ::InGame::Graphics::Resources::GameFontHeight) / 2);
+        return ((((this->MaxLines - lineBreaks) - 1) * dialogLineHeight()) / 2);
     }
     else
     {
@@ -3961,6 +4027,9 @@ auto ::ProjectZ::InGame::Overlay::TextboxOverlay::SetUpStringSplit(::System::Str
     }
     (inputString = inputString->Replace(__S(359), __S(18)));
     (inputString = inputString->Replace(__S(360), __S(361)));
+    if (useChineseDialog()) {
+        return wrapChineseDialog(inputString, std::max(16, this->_dialogBoxWidth - this->_paddingLeft - this->_paddingRight));
+    }
     ::System::String* outString = __S(0);
     int32_t currentState = 0;
     int32_t lines = 0;

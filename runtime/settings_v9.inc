@@ -35,8 +35,8 @@ enum Id : int {
 };
 
 struct VRow {
-    const char* label;          // .lng key or English fallback
-    const char* labelFb;        // fallback if label is a .lng key
+    const char* label;          // Stable .lng key or port control ID
+    const char* labelFb;        // Compact Simplified Chinese fallback
     const char* desc;           // top-screen card line 1
     const char* desc2;          // top-screen card line 2 (optional)
     Kind kind;
@@ -59,7 +59,7 @@ struct VRow {
 };
 
 struct VPage {
-    const char* title;          // uppercase plate text
+    const char* title;          // plate text
     const char* name;           // button name
     const char* icon;           // sprite key
     VRow* rows;
@@ -159,136 +159,124 @@ void s_infoNoop(int) {}
 
 // ---------------------------------------------------------------------------- row tables
 
-const char* const kCamModeOpts[3] = {"Modern", "Classic", "Custom"};
 const char* const kBorderOpts[3]  = {"tooltip_camera_camborderA", "tooltip_camera_camborderB", "tooltip_camera_camborderC"};
 const char* const kBiasOpts[3]    = {"tooltip_camera_biasA", "tooltip_camera_biasB", "tooltip_camera_biasC"};
 
-#define R_LIT(key, fb, d1, d2) {key, fb, d1, d2,
-#define R_END }
-
 VRow kGameVRows[] = {
-    { "settings_game_language", "Language", "Changes the game's display language.", "Only installed languages are selectable.", Kind::Cycle, gLang, sLang, -1, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_game_classicsword", "Classic Sword", "Hold the sword button to swing and hold.", "Matches the original Game Boy behavior.", Kind::Toggle, g_classicSword, s_classicSword, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_game_autosave", "Autosave", "Automatically saves when entering or", "leaving dungeons and buildings.", Kind::Toggle, g_autosave, s_autosave, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_game_hide_achievement", "Hide Achievements", "Hides achievement pop-up banners", "while playing.", Kind::Toggle, g_hideAch, s_hideAch, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_game_classicsword", "经典挥剑", "按住剑键挥剑并保持姿势。", "重现 Game Boy 原版的操作。", Kind::Toggle, g_classicSword, s_classicSword, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_game_autosave", "自动保存", "进入或离开迷宫与建筑时", "自动保存进度。", Kind::Toggle, g_autosave, s_autosave, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_game_hide_achievement", "隐藏成就", "游玩时隐藏成就弹窗。", nullptr, Kind::Toggle, g_hideAch, s_hideAch, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
 };
 
 VRow kReduxVRows[] = {
-    { "settings_redux_dungeonteleport", "Map Teleporter", "Warp between discovered dungeon rooms", "or Manbo's Pond targets from the map.", Kind::Cycle, g_teleport, s_teleport, 0, 3, 1, kTeleVals, true, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_redux_vwfont", "Variable Width Font", "Uses a narrower proportional font", "in dialog boxes on the top screen.", Kind::Toggle, g_vwf, s_vwf, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_redux_nohelptext", "Disable Helper Messages", "Suppresses repeated reminder dialogs", "like picking up Guardian Acorns.", Kind::Toggle, g_noHelp, s_noHelp, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_redux_dialogskip", "Enable Dialog Skip", "Hold START to fast-forward through", "dialog text.", Kind::Toggle, g_dialogSkip, s_dialogSkip, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_redux_uncensor", "Disable Censorship", "Restores original Japanese sprites", "and dialog references.", Kind::Toggle, g_uncensor, s_uncensor, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_redux_unmissables", "Nothing is Missable", "Keeps secret items, photos and shells", "obtainable throughout the game.", Kind::Toggle, g_unmissables, s_unmissables, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_redux_photoscolor", "Colored Photographs", "Displays album photos in full color", "instead of Game Boy monochrome.", Kind::Toggle, g_photos, s_photos, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_redux_noanimaldmg", "No Animal Damage", "Prevents Link from hurting cuccos", "and friendly animals.", Kind::Toggle, g_noAnimalDmg, s_noAnimalDmg, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_redux_dungeonteleport", "地图传送", "在地图上前往已发现的迷宫房间，", "或传送至曼波的池塘。", Kind::Cycle, g_teleport, s_teleport, 0, 3, 1, kTeleVals, true, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_redux_vwfont", "比例字宽字体", "西文对话采用较窄的比例字宽。", "此选项不改变中文界面字号。", Kind::Toggle, g_vwf, s_vwf, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_redux_nohelptext", "关闭重复提示", "不再重复显示道具提示，", "如拾取守护橡果的说明。", Kind::Toggle, g_noHelp, s_noHelp, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_redux_dialogskip", "允许跳过对话", "按住 START 快速略过对话。", nullptr, Kind::Toggle, g_dialogSkip, s_dialogSkip, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_redux_uncensor", "还原日版内容", "还原日版图像与对话。", nullptr, Kind::Toggle, g_uncensor, s_uncensor, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_redux_unmissables", "永久保留收集机会", "避免照片、贝壳等隐藏收集品", "因错过时机而无法获得。", Kind::Toggle, g_unmissables, s_unmissables, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_redux_photoscolor", "彩色照片", "相册改用彩色照片，", "而非 Game Boy 黑白照片。", Kind::Toggle, g_photos, s_photos, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_redux_noanimaldmg", "禁止伤害动物", "阻止林克伤到咕咕鸡", "等友善动物。", Kind::Toggle, g_noAnimalDmg, s_noAnimalDmg, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
 };
 
 VRow kCameraVRows[] = {
-    { "settings_camera_cameratype", "Type", "Modern follows Link smoothly; Classic snaps", "room by room; Custom sets each area.", Kind::Seg3, g_camType, s_camType, 0, 2, 1, kCamModeOpts, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_camera_custommenu", "Customize Camera", "Pick Modern or Classic camera per area.", "Only active when Type is set to Custom.", Kind::Sub, g_infoZero, s_infoNoop, 0, 0, 0, nullptr, false, 16, isCustomCam, "Custom only", "Set Type to Custom to customize each area.", {}, {}, {}, {}, {}, {}, {} },
-    { "settings_camera_fogdiscovery", "Map Discovery Fog", "Darkens neighboring unvisited rooms", "in dungeons.", Kind::Toggle, g_fog, s_fog, 0, 1, 1, nullptr, false, 0, isModernOrCustom, "Modern/Custom", "Off while Camera Type is set to Classic.", {}, {}, {}, {}, {}, {}, {} },
-    { "settings_camera_camborder", "Classic Border", "Draws a frame around the 160x128 play", "field when Classic camera is active.", Kind::Cycle, g_classicBorder, s_classicBorder, 0, 2, 1, kBorderOpts, true, 0, isClassicOrCustom, "Classic/Custom", "Requires Classic or Custom camera mode.", {}, {}, {}, {}, {}, {}, {} },
-    { "settings_camera_blackpercent", "Classic Border Alpha", "Opacity of the classic camera border.", "Works in Classic and Custom modes.", Kind::Slider10, g_borderAlpha, s_borderAlpha, 0, 100, 10, nullptr, false, 16, isClassicOrCustom, "Classic/Custom", "Requires Classic or Custom camera mode.", {}, {}, {}, {}, {}, {}, {} },
-    { "settings_camera_bias", "Classic Border Bias", "Vertical alignment of the classic", "viewport when scaled.", Kind::Cycle, g_borderBias, s_borderBias, 0, 2, 1, kBiasOpts, true, 16, isClassicOrCustom, "Classic/Custom", "Requires Classic or Custom camera mode.", {}, {}, {}, {}, {}, {}, {} },
-    { "settings_camera_classicscrolling", "Classic Scrolling", "Uses original Game Boy screen transition", "speed between rooms.", Kind::Toggle, g_classicScroll, s_classicScroll, 0, 1, 1, nullptr, false, 0, isClassicOrCustom, "Classic/Custom", "Requires Classic or Custom camera mode.", {}, {}, {}, {}, {}, {}, {} },
-    { "settings_camera_classicscaling", "Classic Scale Lock", "Locks game zoom to fit the 160x128", "classic frame cleanly.", Kind::Toggle, g_classicScale, s_classicScale, 0, 1, 1, nullptr, false, 0, isClassicOrCustom, "Classic/Custom", "Requires Classic or Custom camera mode.", {}, {}, {}, {}, {}, {}, {} },
-    { "settings_camera_smoothcamera", "Smooth Camera", "Smooths camera movement towards", "Link's position.", Kind::Toggle, g_smoothCam, s_smoothCam, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_camera_cameralock", "Camera Lock", "Locks camera position during specific", "sequences.", Kind::Toggle, g_camLock, s_camLock, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_camera_persistentitems", "Persistent Item Drops", "Dropped rupees and hearts stay when", "leaving and re-entering a screen.", Kind::Toggle, g_itemDrops, s_itemDrops, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_camera_cameratype", "镜头类型", "现代平滑跟随，经典逐屏切换；", "也可按区域自定义。", Kind::Seg3, g_camType, s_camType, 0, 2, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_camera_custommenu", "自定义镜头", "为各区域分别选用现代或经典镜头。", "镜头类型须设为自定义。", Kind::Sub, g_infoZero, s_infoNoop, 0, 0, 0, nullptr, false, 16, isCustomCam, "仅自定义", "请先将镜头类型设为自定义。", {}, {}, {}, {}, {}, {}, {} },
+    { "settings_camera_fogdiscovery", "地图探索迷雾", "让迷宫中邻近的未探索房间变暗。", nullptr, Kind::Toggle, g_fog, s_fog, 0, 1, 1, nullptr, false, 0, isModernOrCustom, "现代／自定义", "经典镜头下不可用。", {}, {}, {}, {}, {}, {}, {} },
+    { "settings_camera_camborder", "经典边框", "经典镜头下为 160×128 画面加边框。", nullptr, Kind::Cycle, g_classicBorder, s_classicBorder, 0, 2, 1, kBorderOpts, true, 0, isClassicOrCustom, "经典／自定义", "仅适用于经典和自定义镜头。", {}, {}, {}, {}, {}, {}, {} },
+    { "settings_camera_blackpercent", "经典边框不透明度", "调整经典边框的不透明度，", "适用于经典和自定义镜头。", Kind::Slider10, g_borderAlpha, s_borderAlpha, 0, 100, 10, nullptr, false, 16, isClassicOrCustom, "经典／自定义", "仅适用于经典和自定义镜头。", {}, {}, {}, {}, {}, {}, {} },
+    { "settings_camera_bias", "经典画面纵向位置", "调整经典画面缩放后的纵向位置。", nullptr, Kind::Cycle, g_borderBias, s_borderBias, 0, 2, 1, kBiasOpts, true, 16, isClassicOrCustom, "经典／自定义", "仅适用于经典和自定义镜头。", {}, {}, {}, {}, {}, {}, {} },
+    { "settings_camera_classicscrolling", "经典切屏", "切换房间时，采用 Game Boy 原版", "的切屏速度。", Kind::Toggle, g_classicScroll, s_classicScroll, 0, 1, 1, nullptr, false, 0, isClassicOrCustom, "经典／自定义", "仅适用于经典和自定义镜头。", {}, {}, {}, {}, {}, {}, {} },
+    { "settings_camera_classicscaling", "锁定经典缩放", "锁定缩放，使游戏画面适合", "160×128 经典框。", Kind::Toggle, g_classicScale, s_classicScale, 0, 1, 1, nullptr, false, 0, isClassicOrCustom, "经典／自定义", "仅适用于经典和自定义镜头。", {}, {}, {}, {}, {}, {}, {} },
+    { "settings_camera_smoothcamera", "平滑镜头", "镜头平滑移向林克。", nullptr, Kind::Toggle, g_smoothCam, s_smoothCam, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_camera_cameralock", "锁定镜头", "在指定场景中固定镜头。", nullptr, Kind::Toggle, g_camLock, s_camLock, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_camera_persistentitems", "保留掉落物", "离开再进入场景时保留", "掉落的卢比与心心。", Kind::Toggle, g_itemDrops, s_itemDrops, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
 };
 
 VRow kCamCustomVRows[] = {
-    { "settings_camcustom_overworld", "Overworld", "Modern: camera follows Link smoothly.", "Classic: moves room by room, like the GB.", Kind::Seg2, g_camOv, s_camOv, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_camcustom_houses", "Houses", "Modern: camera follows Link smoothly.", "Classic: moves room by room, like the GB.", Kind::Seg2, g_camHouse, s_camHouse, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_camcustom_caves", "Caves", "Modern: camera follows Link smoothly.", "Classic: moves room by room, like the GB.", Kind::Seg2, g_camCave, s_camCave, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_camcustom_dungeons", "Dungeons", "Modern: camera follows Link smoothly.", "Classic: moves room by room, like the GB.", Kind::Seg2, g_camDun, s_camDun, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_camcustom_castle", "Castle", "Kanalet Castle and Southern Face Shrine.", "Classic moves room by room, like the GB.", Kind::Seg2, g_camCastle, s_camCastle, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_camcustom_egg", "Inside Egg", "Wind Fish's Egg interior rooms.", "Classic moves room by room, like the GB.", Kind::Seg2, g_camEgg, s_camEgg, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_camcustom_2dMaps", "2D Maps", "2D side-scrolling underground passages.", "Takes priority over other area rules.", Kind::Seg2, g_cam2d, s_cam2d, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_camcustom_bosses", "Boss Fights", "Camera mode used during boss fights.", "Takes priority over other area rules.", Kind::Seg2, g_camBoss, s_camBoss, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_camcustom_overworld", "大地图", "现代：镜头平滑跟随林克。", "经典：逐屏切换，如 Game Boy。", Kind::Seg2, g_camOv, s_camOv, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_camcustom_houses", "房屋", "现代：镜头平滑跟随林克。", "经典：逐屏切换，如 Game Boy。", Kind::Seg2, g_camHouse, s_camHouse, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_camcustom_caves", "洞穴", "现代：镜头平滑跟随林克。", "经典：逐屏切换，如 Game Boy。", Kind::Seg2, g_camCave, s_camCave, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_camcustom_dungeons", "迷宫", "现代：镜头平滑跟随林克。", "经典：逐屏切换，如 Game Boy。", Kind::Seg2, g_camDun, s_camDun, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_camcustom_castle", "城堡", "卡那列城和南方神殿的镜头。", "经典：逐屏切换，如 Game Boy。", Kind::Seg2, g_camCastle, s_camCastle, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_camcustom_egg", "风鱼之蛋内部", "风鱼之蛋内部房间的镜头。", "经典：逐屏切换，如 Game Boy。", Kind::Seg2, g_camEgg, s_camEgg, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_camcustom_2dMaps", "横版地图", "横向卷轴地下通道的镜头。", "优先于其他区域规则。", Kind::Seg2, g_cam2d, s_cam2d, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_camcustom_bosses", "首领战", "首领战期间使用的镜头。", "优先于其他区域规则。", Kind::Seg2, g_camBoss, s_camBoss, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
 };
 
 VRow kVideoVRows[] = {
-    { "settings_video_game_scale", "Game Scale", "Top-screen zoom level (also cycled", "in-game with ZL / ZR).", Kind::Cycle, g_scale, s_scale, 0, 6, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { nullptr, "Heart Size", "Size of the life hearts on the top screen", "(1x, 2x, or 3x).", Kind::Cycle, g_heartSize, s_heartSize, 1, 3, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { nullptr, "Text Size", "Scale of the dialog box on the top", "screen (1x or 2x).", Kind::Cycle, g_textSize, s_textSize, 1, 2, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { nullptr, "HUD Background", "Draws a parchment box behind top-screen", "hearts, rupees, and keys.", Kind::Toggle, g_hudPanelGet, s_hudPanel, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { nullptr, "Modern Rupees", "Uses green/blue/red/silver rupee colors", "and green HUD icon.", Kind::Toggle, g_modernRupeesGet, s_modernRupees, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_video_pixelsnap", "Pixel Snapping", "Snaps camera and sprites to integer", "pixels to avoid shimmer.", Kind::Toggle, g_pixelSnap, s_pixelSnap, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_video_epilepsysafe", "Epilepsy Safe", "Reduces rapid full-screen flashing", "effects.", Kind::Toggle, g_epilepsy, s_epilepsy, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_graphics_fogeffects", "Fog Effects", "Enables ambient fog overlays in", "certain areas.", Kind::Toggle, g_fogFx, s_fogFx, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_graphics_globallights", "Global Lights", "Applies ambient dungeon and cave", "color tinting.", Kind::Toggle, g_globalLights, s_globalLights, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_graphics_screenshake", "Screen Shake", "Camera shake from explosions, bosses,", "and heavy impacts.", Kind::Toggle, g_shake, s_shake, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_graphics_exscreenshake", "Extra Screen Shake", "Additional subtle shake on smaller hits", "and sword clashes.", Kind::Toggle, g_exShake, s_exShake, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_graphics_classicsprites", "Classic Sprites", "Uses classic style sprites for pickups", "such as rupees and items.", Kind::Toggle, g_classicSprites, s_classicSprites, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_video_game_scale", "画面缩放", "调整上屏画面缩放；", "游玩时也可按 ZL / ZR 切换。", Kind::Cycle, g_scale, s_scale, 0, 6, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { nullptr, "心心大小", "调整上屏心心大小，", "可选 1x、2x 或 3x。", Kind::Cycle, g_heartSize, s_heartSize, 1, 3, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { nullptr, "对话框大小", "调整上屏对话框大小，", "可选 1x 或 2x。", Kind::Cycle, g_textSize, s_textSize, 1, 2, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { nullptr, "状态栏底色", "在上屏心心、卢比和钥匙下", "显示羊皮纸底板。", Kind::Toggle, g_hudPanelGet, s_hudPanel, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { nullptr, "现代卢比", "使用绿、蓝、红、银色的卢比，", "状态栏图标也改为绿色。", Kind::Toggle, g_modernRupeesGet, s_modernRupees, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_video_pixelsnap", "像素对齐", "镜头与图像对齐整数像素，", "减少画面抖动。", Kind::Toggle, g_pixelSnap, s_pixelSnap, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_video_epilepsysafe", "减少闪烁", "减少快速全屏闪烁。", nullptr, Kind::Toggle, g_epilepsy, s_epilepsy, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_graphics_fogeffects", "雾效", "部分区域会绘制环境雾效。", nullptr, Kind::Toggle, g_fogFx, s_fogFx, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_graphics_globallights", "全局光照", "为迷宫与洞穴应用环境色调。", nullptr, Kind::Toggle, g_globalLights, s_globalLights, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_graphics_screenshake", "画面震动", "爆炸、首领及强力撞击时", "镜头会震动。", Kind::Toggle, g_shake, s_shake, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_graphics_exscreenshake", "额外震动", "受到轻度撞击或剑刃交锋时", "增加轻微震动。", Kind::Toggle, g_exShake, s_exShake, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_graphics_classicsprites", "经典图像", "卢比等拾取道具使用经典图像。", nullptr, Kind::Toggle, g_classicSprites, s_classicSprites, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
 };
 
 VRow kAudioVRows[] = {
-    { "settings_audio_music_volume", "Music Volume", "Adjusts background music volume.", "Changes are heard immediately.", Kind::Slider10, g_music, s_music, 0, 100, 10, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_audio_effect_volume", "Effect Volume", "Adjusts sound effects volume.", "Changes are heard immediately.", Kind::Slider10, g_effects, s_effects, 0, 100, 10, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_audio_classic_music", "Classic Music Cues", "Uses classic overworld music region", "transitions.", Kind::Toggle, g_classicMusic, s_classicMusic, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_audio_heartbeep", "Low Hearts Alarm", "Plays a warning beep when health is", "critically low.", Kind::Toggle, g_heartBeep, s_heartBeep, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_audio_mute_powerups", "No PowerUp Music", "Keeps area music playing instead of", "the Piece of Power / Acorn track.", Kind::Toggle, g_mutePowerups, s_mutePowerups, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_audio_mute_achievement", "Mute Achievement Sound", "Mutes the fanfare when unlocking an", "achievement.", Kind::Toggle, g_muteAch, s_muteAch, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_audio_music_volume", "音乐音量", "调整背景音乐音量，即时生效。", nullptr, Kind::Slider10, g_music, s_music, 0, 100, 10, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_audio_effect_volume", "音效音量", "调整音效音量，即时生效。", nullptr, Kind::Slider10, g_effects, s_effects, 0, 100, 10, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_audio_classic_music", "经典音乐切换", "在大地图上切换区域时，", "使用经典版的音乐过渡。", Kind::Toggle, g_classicMusic, s_classicMusic, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_audio_heartbeep", "低血量警报", "血量极低时播放提示音。", nullptr, Kind::Toggle, g_heartBeep, s_heartBeep, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_audio_mute_powerups", "关闭强化道具音乐", "拾取力量碎片或守护橡果后", "继续播放当前区域的音乐。", Kind::Toggle, g_mutePowerups, s_mutePowerups, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_audio_mute_achievement", "关闭成就音效", "解锁成就时不播放提示音。", nullptr, Kind::Toggle, g_muteAch, s_muteAch, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
 };
 
 VRow kControlVRows[] = {
-    { "settings_controls_swapbuttons", "Swap A / B", "Swaps confirm and cancel buttons in", "game menus and dialogs.", Kind::Toggle, g_swap, s_swap, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_controls_classicmove", "Classic Movement", "Uses 8-directional classic movement", "feel.", Kind::Toggle, g_oldMove, s_oldMove, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_controls_digitalanalog", "Digital Analog", "Treats Circle Pad input as crisp", "8-way directions.", Kind::Toggle, g_digitalAnalog, s_digitalAnalog, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { nullptr, "Pause Menu", "Opens Save, Settings and Quit options.", "Press SELECT there to focus a page.", Kind::Info, g_infoZero, s_infoNoop, 0, 0, 0, &kCamModeOpts[0], false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { nullptr, "Cycle Bottom Page", "Switches between Items, Journey, and", "Map on the bottom screen.", Kind::Info, g_infoZero, s_infoNoop, 0, 0, 0, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { nullptr, "Top Screen Zoom", "Cycles top-screen camera zoom level", "(1x, 2x, 3x, Auto).", Kind::Info, g_infoZero, s_infoNoop, 0, 0, 0, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { nullptr, "Equip Items", "Drag an item to A/B/X/Y/L/R while playing,", "or press buttons while paused on Items.", Kind::Info, g_infoZero, s_infoNoop, 0, 0, 0, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_controls_swapbuttons", "交换 A / B", "交换菜单和对话中的确认键与取消键。", nullptr, Kind::Toggle, g_swap, s_swap, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_controls_classicmove", "经典移动", "采用经典的八方向移动方式。", nullptr, Kind::Toggle, g_oldMove, s_oldMove, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_controls_digitalanalog", "摇杆八方向", "将摇杆输入限制为八方向。", nullptr, Kind::Toggle, g_digitalAnalog, s_digitalAnalog, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "port_pause_menu", "暂停菜单", "暂停菜单有保存、设置和退出。", "按 SELECT 可操作下屏页面。", Kind::Info, g_infoZero, s_infoNoop, 0, 0, 0, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "port_cycle_bottom_page", "切换下屏页", "切换下屏的道具、旅程和地图。", nullptr, Kind::Info, g_infoZero, s_infoNoop, 0, 0, 0, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "port_top_screen_zoom", "上屏缩放", "切换上屏镜头缩放。", "可选 1x、2x、3x 或自动。", Kind::Info, g_infoZero, s_infoNoop, 0, 0, 0, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "port_equip_items", "装备道具", "游玩时把道具拖到 A/B/X/Y/L/R，", "或在暂停的道具页按相应按键。", Kind::Info, g_infoZero, s_infoNoop, 0, 0, 0, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
 };
 
 VRow kCheatsVRows[] = {
-    { "settings_cheats_invincibility", "Invincibility", "Makes Link impervious to damage", "and eliminates knockback.", Kind::Toggle, g_chInv, s_chInv, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_cheats_infiniterupees", "Infinite Rupees", "Keeps your rupee count at 999.", "Rupees are never spent.", Kind::Toggle, g_chRup, s_chRup, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_cheats_infinitepowder", "Infinite Magic Powder", "Keeps Magic Powder at maximum.", "Never runs out on use.", Kind::Toggle, g_chPow, s_chPow, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_cheats_infinitebombs", "Infinite Bombs", "Keeps Bombs at maximum.", "Never runs out on use.", Kind::Toggle, g_chBom, s_chBom, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_cheats_infinitearrows", "Infinite Arrows", "Keeps Arrows at maximum.", "Never runs out on use.", Kind::Toggle, g_chArr, s_chArr, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_cheats_disableclipping", "Disable Clipping", "Allows Link to pass through most solid", "walls (not holes, water, or lava).", Kind::Toggle, g_chClip, s_chClip, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_cheats_onehitkills", "One Hit Kills", "Defeats any enemy vulnerable to the", "attack in a single hit.", Kind::Toggle, g_chOhk, s_chOhk, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
-    { "settings_cheats_giveallitems", "Have All Items", "Every equippable item, at its highest tier.", "Turning it off gives back only what you found.", Kind::Toggle, g_chAll, s_chAll, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_cheats_invincibility", "无敌", "林克不会受到伤害或被击退。", nullptr, Kind::Toggle, g_chInv, s_chInv, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_cheats_infiniterupees", "无限卢比", "卢比恒为 999，消费时不会扣除。", nullptr, Kind::Toggle, g_chRup, s_chRup, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_cheats_infinitepowder", "无限魔法粉", "魔法粉保持最大数量，用不完。", nullptr, Kind::Toggle, g_chPow, s_chPow, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_cheats_infinitebombs", "无限炸弹", "炸弹保持最大数量，用不完。", nullptr, Kind::Toggle, g_chBom, s_chBom, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_cheats_infinitearrows", "无限箭矢", "箭矢保持最大数量，用不完。", nullptr, Kind::Toggle, g_chArr, s_chArr, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_cheats_disableclipping", "关闭碰撞", "可以穿过多数实墙，", "但仍无法穿过洞、水和岩浆。", Kind::Toggle, g_chClip, s_chClip, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_cheats_onehitkills", "一击必杀", "一次攻击即可击败可受伤的敌人。", nullptr, Kind::Toggle, g_chOhk, s_chOhk, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
+    { "settings_cheats_giveallitems", "获得全部道具", "获得所有可装备道具及其最高等级。", "关闭后只保留自己找到的道具。", Kind::Toggle, g_chAll, s_chAll, 0, 1, 1, nullptr, false, 0, nullptr, nullptr, nullptr, {}, {}, {}, {}, {}, {}, {} },
 };
 
 constexpr int kPageCount = 7;
 VPage kPages[kPageCount] = {
-    { "GAME",     "Game",     "sword1",       kGameVRows,    static_cast<int>(sizeof(kGameVRows) / sizeof(VRow)) },
-    { "REDUX",    "Redux",    "feather",      kReduxVRows,   static_cast<int>(sizeof(kReduxVRows) / sizeof(VRow)) },
-    { "CAMERA",   "Camera",   "dmap",         kCameraVRows,  static_cast<int>(sizeof(kCameraVRows) / sizeof(VRow)) },
-    { "VIDEO",    "Video",    "mirrorShield", kVideoVRows,   static_cast<int>(sizeof(kVideoVRows) / sizeof(VRow)) },
-    { "AUDIO",    "Audio",    "ocarina",      kAudioVRows,   static_cast<int>(sizeof(kAudioVRows) / sizeof(VRow)) },
-    { "CONTROLS", "Controls", "pegasusBoots", kControlVRows, static_cast<int>(sizeof(kControlVRows) / sizeof(VRow)) },
-    { "CHEATS",   "Cheats",   "nightmarekey", kCheatsVRows,  static_cast<int>(sizeof(kCheatsVRows) / sizeof(VRow)) },
+    { "游戏",     "游戏",     "sword1",       kGameVRows,    static_cast<int>(sizeof(kGameVRows) / sizeof(VRow)) },
+    { "增强",    "增强",    "feather",      kReduxVRows,   static_cast<int>(sizeof(kReduxVRows) / sizeof(VRow)) },
+    { "镜头",   "镜头",   "dmap",         kCameraVRows,  static_cast<int>(sizeof(kCameraVRows) / sizeof(VRow)) },
+    { "画面",    "画面",    "mirrorShield", kVideoVRows,   static_cast<int>(sizeof(kVideoVRows) / sizeof(VRow)) },
+    { "音频",    "音频",    "ocarina",      kAudioVRows,   static_cast<int>(sizeof(kAudioVRows) / sizeof(VRow)) },
+    { "操作", "操作", "pegasusBoots", kControlVRows, static_cast<int>(sizeof(kControlVRows) / sizeof(VRow)) },
+    { "作弊",   "作弊",   "nightmarekey", kCheatsVRows,  static_cast<int>(sizeof(kCheatsVRows) / sizeof(VRow)) },
 };
 constexpr int kCamCustomCount = static_cast<int>(sizeof(kCamCustomVRows) / sizeof(VRow));
 
 // ---------------------------------------------------------------------------- helpers
 
 String* rowLabel(VRow& r) {
-    if (!r.lLab.s || r.lLab.stamp != g_langStamp) {
+    if (!fvalid(r.fLab, 0)) {
         r.lLab.key = r.label;
         r.lLab.fb = r.labelFb;
-        r.lLab.lng = (r.label != nullptr);
+        r.lLab.lng = r.label != nullptr;
+        auto* label = str(r.lLab);
+        std::u16string text = label->s;
+        if (!text.empty() && (text.back() == u':' || text.back() == u'：')) text.pop_back();
+        label = text.size() == label->s.size() ? label : String::New(std::move(text));
+        // Leave a lane for adjacent sliders, segmented controls and values.
+        if (measure(label, false).X > 95) label = managed(r.labelFb);
+        fset(r.fLab, 0, label);
     }
-    String* s = str(r.lLab);
-    if (s && r.label && std::strcmp(r.label, "settings_game_language") == 0) {
-        PS_LIT(lLang, "Language");
-        return str(lLang);
-    }
-    if (s) {
-        std::string u = s->utf8();
-        if (!u.empty() && u.back() == ':') {
-            u.pop_back();
-            int k = static_cast<int>(reinterpret_cast<intptr_t>(&r) & 0x7FFFFFFF) ^ (g_langStamp * 131);
-            if (!fvalid(r.fLab, k)) fset(r.fLab, k, managed(u.c_str()));
-            return r.fLab.s;
-        }
-    }
-    return s;
+    return r.fLab.s;
 }
 
 String* rowDesc1(VRow& r) {
@@ -337,52 +325,50 @@ void pageArrow(DrawCtx& d, int x, int cy, int dir, Color c) {
 
 String* cycleText(VRow& r) {
     int v = r.get ? r.get() : 0;
-    if (r.label && std::strcmp(r.label, "settings_game_language") == 0) {
-        Language* lang = Game1::LanguageManager;
-        if (lang && lang->_languageStrings) {
-            int k = v * 1000 + g_langStamp;
-            if (!fvalid(r.fVal, k)) {
-                static const char* const kLangNames[] = {"English", "Deutsch", "Français", "Italiano", "Español", "Português (BR)", "Português (PT)", "Русский", "Svenska", "Indonesia", "中文"};
-                std::string code = fromLangCode();
-                const char* nm = code == "eng" ? "English" : code == "por" ? "Português" : code == "bra" ? "Português (BR)" : code.c_str();
-                (void)kLangNames;
-                fset(r.fVal, k, managed(nm));
-            }
-            return r.fVal.s;
-        }
-    }
     if (r.label && std::strcmp(r.label, "settings_video_game_scale") == 0) {
         if (v <= 0) {
-            if (!fvalid(r.fVal, -100 - g_langStamp)) fset(r.fVal, -100 - g_langStamp, lngStr("settings_video_autodetect", "Auto"));
+            if (!fvalid(r.fVal, -100 - g_langStamp)) fset(r.fVal, -100 - g_langStamp, uiCnStr("settings_video_autodetect", "自动"));
             return r.fVal.s;
         }
         int z = static_cast<int>(zoomForStep(v));
         return fstr(r.fVal, z, "%dx", z);
     }
-    if (!r.label && (std::strcmp(r.labelFb, "Heart Size") == 0 || std::strcmp(r.labelFb, "Text Size") == 0))
+    if (r.get == g_heartSize || r.get == g_textSize)
         return fstr(r.fVal, v, "%dx", v);
     if (r.opts) {
         int idx = std::clamp(v, r.min, r.max);
         int k = idx * 1000 + g_langStamp;
-        if (!fvalid(r.fVal, k)) fset(r.fVal, k, r.optsLng ? lngStr(r.opts[idx], r.opts[idx]) : managed(r.opts[idx]));
+        if (!fvalid(r.fVal, k)) {
+            const char* fallback = nullptr;
+            if (r.opts == kTeleVals) {
+                static const char* const names[] = {"关", "仅地图", "仅曼波", "地图 + 曼波"};
+                fallback = names[idx];
+            } else if (r.opts == kBorderOpts) {
+                static const char* const names[] = {"无", "黑色", "超级 Game Boy"};
+                fallback = names[idx];
+            } else if (r.opts == kBiasOpts) {
+                static const char* const names[] = {"居中", "顶部", "底部"};
+                fallback = names[idx];
+            }
+            fset(r.fVal, k, r.optsLng ? uiCnStr(r.opts[idx], fallback) : managed(r.opts[idx]));
+        }
         return r.fVal.s;
     }
     return fstr(r.fVal, v, "%d", v);
 }
 
 String* controlTagText(VRow& r) {
-    if (!r.labelFb) return nullptr;
-    if (std::strcmp(r.labelFb, "Pause Menu") == 0) { PS_LIT(s, "START"); return str(s); }
-    if (std::strcmp(r.labelFb, "Cycle Bottom Page") == 0) { PS_LIT(s, "SELECT"); return str(s); }
-    if (std::strcmp(r.labelFb, "Top Screen Zoom") == 0) { PS_LIT(s, "ZL / ZR"); return str(s); }
-    if (std::strcmp(r.labelFb, "Equip Items") == 0) { PS_LIT(s, "Drag / A B X Y"); return str(s); }
+    if (!r.label) return nullptr;
+    if (std::strcmp(r.label, "port_pause_menu") == 0) { PS_LIT(s, "START"); return str(s); }
+    if (std::strcmp(r.label, "port_cycle_bottom_page") == 0) { PS_LIT(s, "SELECT"); return str(s); }
+    if (std::strcmp(r.label, "port_top_screen_zoom") == 0) { PS_LIT(s, "ZL / ZR"); return str(s); }
+    if (std::strcmp(r.label, "port_equip_items") == 0) { PS_LIT(s, "拖动 / A B X Y"); return str(s); }
     return nullptr;
 }
 
 // ---------------------------------------------------------------------------- drawing: controls
 
-void drawSegmented(DrawCtx& d, int row, int x1, int y0, int y1, const char* const* labels, int n, int active, bool en) {
-    int w = (n == 3) ? 156 : (n == 2 && labels[0][0] == 'M') ? 116 : 92;
+void drawSegmented(DrawCtx& d, int row, int x1, int y0, int y1, Lit* labels, int n, int w, int active, bool en) {
     int x0 = x1 - w;
     int sw = w / n;
     shape(d, x0, y0 + 4, x1, y1 - 4, 3, ROW, en ? EDGE : ORN);
@@ -394,12 +380,7 @@ void drawSegmented(DrawCtx& d, int row, int x1, int y0, int y1, const char* cons
             shape(d, sx0, y0 + 4, sx1, y1 - 4, 2, ps::SEL_HI, DARK);
             rect(d, sx0 + 1, y0 + 5, sx1 - 1, y1 - 5, DARK);
         }
-        String* s = nullptr;
-        if (std::strcmp(labels[k], "Off") == 0) { PS_LIT(a, "Off"); s = str(a); }
-        else if (std::strcmp(labels[k], "On") == 0) { PS_LIT(a, "On"); s = str(a); }
-        else if (std::strcmp(labels[k], "Modern") == 0) { PS_LIT(a, "Modern"); s = str(a); }
-        else if (std::strcmp(labels[k], "Classic") == 0) { PS_LIT(a, "Classic"); s = str(a); }
-        else if (std::strcmp(labels[k], "Custom") == 0) { PS_LIT(a, "Custom"); s = str(a); }
+        String* s = str(labels[k]);
         say(d, s, (sx0 + sx1) / 2.0f, (y0 + y1) / 2.0f, on ? DARK : (en ? TXT2 : EDGE), 0);
         if (en) regBtn((k == 0 ? ID_SEG0 : k == 1 ? ID_SEG1 : ID_SEG2) + row, sx0, y0 + 4, sx1 - sx0 + 1, y1 - y0 - 7);
     }
@@ -431,7 +412,7 @@ void drawCycle(DrawCtx& d, int row, int x1, int y0, int y1, VRow& r, bool en) {
     for (int k = 0; k < 3; ++k) { d.fill(x0 + 8 - k, cy - 2 + k, 1, 1, en ? TXT : EDGE); d.fill(x0 + 8 - k, cy + 2 - k, 1, 1, en ? TXT : EDGE); }
     chevron(d, x1 - 8, cy, en ? TXT : EDGE);
     String* val = cycleText(r);
-    say(d, val, (x0 + x1) / 2.0f, static_cast<float>(cy), en ? TXT : EDGE, 0);
+    say(d, val, (x0 + x1) / 2.0f, static_cast<float>(cy), en ? TXT : EDGE, 0, false, kUiSmallPx);
     if (en) {
         regBtn(ID_PREV + row, x0, y0 + 3, w / 2, y1 - y0 - 5);
         regBtn(ID_NEXT + row, x0 + w / 2, y0 + 3, w - w / 2, y1 - y0 - 5);
@@ -467,27 +448,44 @@ void drawRow(DrawCtx& d, int visIdx, int rowIdx, VRow& r, bool focused, int list
         if (DictAtlasEntry* f = la::spr("feather")) d.atlas(f, x0 + 4, cy - f->SourceRectangle.Height / 2);
     }
 
-    say(d, rowLabel(r), static_cast<float>(x0 + 20), static_cast<float>(cy), en ? TXT : EDGE);
-    regBtn(ID_ROW + rowIdx, x0, y0, x1 - x0 + 1, ROW_H);
-
     int vr = x1 - 8;
+    String* label = rowLabel(r);
+    int labelRight = vr;
     if (!en && r.disabledTag) {
         r.lDisTag.key = nullptr; r.lDisTag.fb = r.disabledTag; r.lDisTag.lng = false;
+        labelRight -= static_cast<int>(measure(str(r.lDisTag), false).X) + 8;
+    } else {
+        switch (r.kind) {
+            case Kind::Toggle: labelRight -= 100; break;
+            case Kind::Seg2: case Kind::Cycle: labelRight -= 124; break;
+            case Kind::Seg3: labelRight -= 164; break;
+            case Kind::Slider10: labelRight -= 138; break;
+            case Kind::Sub: labelRight -= 62; break;
+            case Kind::Info:
+                if (String* tag = controlTagText(r)) labelRight -= static_cast<int>(measure(tag, false).X) + 8;
+                break;
+        }
+    }
+    int labelPx = measure(label, false).X > labelRight - (x0 + 20) ? kUiSmallPx : kUiBodyPx;
+    say(d, label, static_cast<float>(x0 + 20), static_cast<float>(cy), en ? TXT : EDGE, -1, false, labelPx);
+    regBtn(ID_ROW + rowIdx, x0, y0, x1 - x0 + 1, ROW_H);
+
+    if (!en && r.disabledTag) {
         say(d, str(r.lDisTag), static_cast<float>(vr), static_cast<float>(cy), EDGE, 1);
         return;
     }
 
-    static const char* const kOffOn[2] = {"Off", "On"};
-    static const char* const kModCls[2] = {"Modern", "Classic"};
-    static const char* const kModClsCus[3] = {"Modern", "Classic", "Custom"};
+    static Lit kOffOn[2] = {{nullptr, "关", false}, {nullptr, "开", false}};
+    static Lit kModCls[2] = {{nullptr, "现代", false}, {nullptr, "经典", false}};
+    static Lit kModClsCus[3] = {{nullptr, "现代", false}, {nullptr, "经典", false}, {nullptr, "自定义", false}};
     switch (r.kind) {
-        case Kind::Toggle:   drawSegmented(d, rowIdx, vr, y0, y1, kOffOn, 2, r.get() ? 1 : 0, en); break;
-        case Kind::Seg2:     drawSegmented(d, rowIdx, vr, y0, y1, kModCls, 2, r.get() ? 1 : 0, en); break;
-        case Kind::Seg3:     drawSegmented(d, rowIdx, vr, y0, y1, kModClsCus, 3, std::clamp(r.get(), 0, 2), en); break;
+        case Kind::Toggle:   drawSegmented(d, rowIdx, vr, y0, y1, kOffOn, 2, 92, r.get() ? 1 : 0, en); break;
+        case Kind::Seg2:     drawSegmented(d, rowIdx, vr, y0, y1, kModCls, 2, 116, r.get() ? 1 : 0, en); break;
+        case Kind::Seg3:     drawSegmented(d, rowIdx, vr, y0, y1, kModClsCus, 3, 156, std::clamp(r.get(), 0, 2), en); break;
         case Kind::Cycle:    drawCycle(d, rowIdx, vr, y0, y1, r, en); break;
         case Kind::Slider10: drawSlider10(d, rowIdx, vr, y0, y1, r, en); break;
         case Kind::Sub: {
-            PS_LIT(areas, "8 areas");
+            PS_LIT(areas, "8 个区域");
             say(d, str(areas), static_cast<float>(vr - 10), static_cast<float>(cy), TXT2, 1);
             chevron(d, vr - 4, cy, TXT);
             break;
@@ -505,7 +503,7 @@ void drawPrimaryDone(DrawCtx& d, int id, bool isStart, String* label) {
     rect(d, x0 + 1, y0 + 1, x1 - 1, y1 - 1, DARK);
     if (isStart) {
         PS_LIT(t, "START");
-        float cw = measure(str(t), false).X + 10;
+        float cw = measure(str(t), false, kUiSmallPx).X + 10;
         float lw = measure(label, true).X;
         int sx = static_cast<int>((x0 + x1) / 2.0f - (cw + lw) / 2.0f);
         int nx = la::startCap(d, sx, cy);
@@ -538,12 +536,12 @@ void drawFooterPageBtn(DrawCtx& d, int id, int side, const char* icon, String* n
 
 void drawPlateTitle(DrawCtx& d, const char* icon, const char* title, const char* sub) {
     static Fmt fTitle, fSub;
-    int tk = 0; for (const char* p = title; *p; ++p) tk = tk * 131 + *p;
+    uint32_t tk = 0; for (const char* p = title; *p; ++p) tk = tk * 131u + static_cast<unsigned char>(*p);
     if (!fvalid(fTitle, tk)) fset(fTitle, tk, managed(title));
     String* t = fTitle.s;
     String* s = nullptr;
     if (sub) {
-        int sk = 0; for (const char* p = sub; *p; ++p) sk = sk * 131 + *p;
+        uint32_t sk = 0; for (const char* p = sub; *p; ++p) sk = sk * 131u + static_cast<unsigned char>(*p);
         if (!fvalid(fSub, sk)) fset(fSub, sk, managed(sub));
         s = fSub.s;
     }
@@ -565,18 +563,18 @@ void drawBottom(DrawCtx& d) {
     ps::parchment(d, la::FR_X0, la::FR_Y0, la::FR_X1, la::FR_Y1);
 
     if (V.inAllItemsConfirm) {
-        drawPlateTitle(d, "nightmarekey", "CHEATS", "Have All Items");
-        PS_LIT(q, "TURN IT ON?");
+        drawPlateTitle(d, "nightmarekey", "作弊", "获得全部道具");
+        PS_LIT(q, "要开启吗？");
         say(d, str(q), SCREEN_W / 2.0f, 104, TXT, 0, true);
-        PS_LIT(lLeave, "Leave off");
-        PS_LIT(lTurn, "TURN ON");
+        PS_LIT(lLeave, "保持关闭");
+        PS_LIT(lTurn, "开启");
         drawFooterPageBtn(d, ID_CONFIRM_NO, 0, nullptr, str(lLeave), 'B');
         drawPrimaryDone(d, ID_CONFIRM_YES, false, str(lTurn));
         return;
     }
 
     VPage& pg = kPages[V.page];
-    drawPlateTitle(d, pg.icon, pg.title, V.inCamCustom ? "Customize" : nullptr);
+    drawPlateTitle(d, pg.icon, pg.title, V.inCamCustom ? "自定义" : nullptr);
 
     VRow* rows = nullptr;
     int count = 0, *focus = nullptr, *scroll = nullptr;
@@ -602,9 +600,9 @@ void drawBottom(DrawCtx& d) {
         regBtn(ID_SCROLL_ZONE, 282, SB_Y0, 31, SB_Y1 - SB_Y0 + 1);
     }
 
-    PS_LIT(lDone, "DONE");
+    PS_LIT(lDone, "完成");
     if (V.inCamCustom) {
-        PS_LIT(lCam, "Camera");
+        PS_LIT(lCam, "镜头");
         drawFooterPageBtn(d, ID_PAGE_PREV, 0, "dmap", str(lCam), 'B');
         drawPrimaryDone(d, ID_DONE, true, str(lDone));
     } else {
@@ -625,25 +623,25 @@ void drawTop(DrawCtx& d) {
     if (V.inAllItemsConfirm) {
         d.fill(0, 0, TW, TH, Color(0, 0, 0, 150));
         ps::parchment(d, 40, 24, TW - 41, TH - 12);
-        PS_LIT(lTitle, "HAVE ALL ITEMS");
+        PS_LIT(lTitle, "获得全部道具");
         ps::banner(d, str(lTitle), TW / 2, 32);
         ps::meander(d, 56, 344, 58);
-        PS_LIT(lBag, "These go into your bag now:");
+        PS_LIT(lBag, "背包将立即获得：");
         say(d, str(lBag), 56, 74, TXT2);
         static const char* const kItems[13] = {"sword2", "mirrorShield", "stonelifter2", "hookshot", "magicRod", "pegasusBoots", "ocarina", "feather", "shovel", "boomerang", "bow", "bomb", "powder"};
         for (int k = 0; k < 13; ++k) {
             int x = 56 + k * 22;
             ps::itemCell(d, kItems[k], x, 84, true);
         }
-        PS_LIT(l1a, "Sword, Shield, Bracelet");   PS_LIT(l1b, "L-1 to L-2");
-        PS_LIT(l2a, "Bombs, Powder, Arrows");     PS_LIT(l2b, "30, 20, 30");
-        PS_LIT(l3a, "Your button slots");         PS_LIT(l3b, "kept");
+        PS_LIT(l1a, "剑、盾、手镯");   PS_LIT(l1b, "Lv.1 至 Lv.2");
+        PS_LIT(l2a, "炸弹、魔法粉、箭矢");     PS_LIT(l2b, "30, 20, 30");
+        PS_LIT(l3a, "已装备道具");         PS_LIT(l3b, "保留");
         say(d, str(l1a), 56, 120, TXT2); say(d, str(l1b), 344, 120, TXT, 1);
         say(d, str(l2a), 56, 134, TXT2); say(d, str(l2b), 344, 134, TXT, 1);
         say(d, str(l3a), 56, 148, TXT2); say(d, str(l3b), 344, 148, TXT, 1);
         ps::meander(d, 56, 344, 166);
-        PS_LIT(lOff1, "Turn it off later and you get back only");
-        PS_LIT(lOff2, "the items you found yourself.");
+        PS_LIT(lOff1, "关闭后只保留");
+        PS_LIT(lOff2, "你自己找到的道具。");
         say(d, str(lOff1), TW / 2.0f, 184, TXT, 0);
         say(d, str(lOff2), TW / 2.0f, 198, TXT, 0);
         return;
@@ -669,7 +667,7 @@ void drawTop(DrawCtx& d) {
         if (nm && d1) {
             if (en) {
                 int k = (*focus) * 32 + g_langStamp * 1024;
-                if (!fvalid(fLine1, k)) fset(fLine1, k, String::Concat(String::Concat(nm, managed(": ")), d1));
+                if (!fvalid(fLine1, k)) fset(fLine1, k, String::Concat(String::Concat(nm, managed("：")), d1));
                 say(d, fLine1.s, 34, 204, TXT);
             } else {
                 say(d, nm, 34, 204, TXT);
@@ -679,8 +677,8 @@ void drawTop(DrawCtx& d) {
         }
         if (r.kind == Kind::Seg3) {
             bool classicNow = Camera::get_ClassicMode();
-            PS_LIT(lRoomC, "This room uses: Classic (moves room by room).");
-            PS_LIT(lRoomM, "This room uses: Modern (camera follows Link).");
+            PS_LIT(lRoomC, "当前房间：经典镜头（逐屏切换）。");
+            PS_LIT(lRoomM, "当前房间：现代镜头（跟随林克）。");
             say(d, classicNow ? str(lRoomC) : str(lRoomM), 34, 219, TXT2);
         } else if (d2) {
             say(d, d2, 34, 219, TXT2);
@@ -711,7 +709,7 @@ void drawTop(DrawCtx& d) {
 
     int my = 114;
     if (V.page == 6) {   // Cheats: fixed red seal warning band
-        PS_LIT(lWarn, "Cheats mark this save with a CHEATS seal.");
+        PS_LIT(lWarn, "使用作弊功能会给此存档加上作弊标记。");
         shape(d, 56, 112, 344, 133, 3, RED_FILL, RED);
         say(d, str(lWarn), TW / 2.0f, 122, RED_TXT, 0);
         my = 142;
@@ -719,15 +717,15 @@ void drawTop(DrawCtx& d) {
     ps::meander(d, 56, 344, my);
 
     int vy = my + 18;
-    PS_LIT(lCur, "Current");
+    PS_LIT(lCur, "当前");
     say(d, str(lCur), 56, vy, TXT2);
     if (r.kind == Kind::Toggle || r.kind == Kind::Seg2) {
         bool on = r.get && r.get() != 0;
         if (r.kind == Kind::Seg2) {
-            PS_LIT(m, "Modern"); PS_LIT(c, "Classic");
+            PS_LIT(m, "现代"); PS_LIT(c, "经典");
             say(d, on ? str(c) : str(m), 344, vy, TXT, 1);
         } else {
-            PS_LIT(sOn, "On"); PS_LIT(sOff, "Off");
+            PS_LIT(sOn, "开"); PS_LIT(sOff, "关");
             say(d, on ? str(sOn) : str(sOff), 344, vy, TXT, 1);
         }
     } else if (r.kind == Kind::Slider10) {
@@ -742,19 +740,19 @@ void drawTop(DrawCtx& d) {
         int cls = 0;
         for (int i = 0; i < kCamCustomCount; ++i) if (kCamCustomVRows[i].get()) ++cls;
         static Fmt fCls;
-        PS_LIT(lAreas, "Areas on Classic");
+        PS_LIT(lAreas, "经典镜头区域");
         say(d, str(lAreas), 56, vy + 16, TXT2);
-        say(d, fstr(fCls, cls, "%d of 8", cls), 344, vy + 16, TXT, 1);
+        say(d, fstr(fCls, cls, "%d / 8", cls), 344, vy + 16, TXT, 1);
     } else if (V.page == 6) {
         int chOn = 0;
         for (int i = 0; i < kPages[6].count; ++i) if (kCheatsVRows[i].get()) ++chOn;
         static Fmt fCh;
-        PS_LIT(lChOn, "Cheats active");
+        PS_LIT(lChOn, "已开启作弊项");
         say(d, str(lChOn), 56, vy + 16, TXT2);
-        say(d, fstr(fCh, chOn, "%d of 8", chOn), 344, vy + 16, TXT, 1);
+        say(d, fstr(fCh, chOn, "%d / 8", chOn), 344, vy + 16, TXT, 1);
     } else if (r.kind == Kind::Seg3) {
         int idx = std::clamp(r.get(), 0, 2);
-        PS_LIT(m0, "Modern"); PS_LIT(m1, "Classic"); PS_LIT(m2, "Custom");
+        PS_LIT(m0, "现代"); PS_LIT(m1, "经典"); PS_LIT(m2, "自定义");
         say(d, idx == 0 ? str(m0) : idx == 1 ? str(m1) : str(m2), 344, vy, TXT, 1);
     }
 }
@@ -843,20 +841,15 @@ void applyRow(int rowIdx, int dir, int directVal = -999) {
         return;
     }
     if (r.kind == Kind::Cycle) {
-        if (r.label && std::strcmp(r.label, "settings_game_language") == 0) {
-            r.set(dir);
-            ++g_langStamp;
-        } else {
-            int v = r.get() + dir * r.step;
-            if (v > r.max) v = r.min;
-            else if (v < r.min) v = r.max;
-            if (r.label && std::strcmp(r.label, "settings_video_game_scale") == 0) {
-                int maxScale = Game1::MaxGameScale + 1;
-                if (v >= maxScale) v = 0;
-                if (v < 0) v = maxScale - 1;
-            }
-            r.set(v);
+        int v = r.get() + dir * r.step;
+        if (v > r.max) v = r.min;
+        else if (v < r.min) v = r.max;
+        if (r.label && std::strcmp(r.label, "settings_video_game_scale") == 0) {
+            int maxScale = Game1::MaxGameScale + 1;
+            if (v >= maxScale) v = 0;
+            if (v < 0) v = maxScale - 1;
         }
+        r.set(v);
         markDirty();
         sfxClick();
     }

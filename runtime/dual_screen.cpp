@@ -1,9 +1,8 @@
 // Bottom screen (320x240) of the 3DS port.
 //
-// Everything drawn here comes from the game itself: the HD inventory overlay, the HD
-// minimap/dungeon map tiles, the HD fonts, the menu border chosen in the HD settings,
-// the HD button/toggle colours and the intro artwork. Strings come from the game's
-// .lng files whenever the HD has one; only port-specific hints are hard-coded (English).
+// Native UI uses Simplified Chinese independent of the HD game language. Artwork
+// and game state still come from the HD resources; the Chinese .lng files supply
+// shared menu labels and map names when installed.
 //
 // Screen modes:
 //   * Intro / title / file select: an animated panorama that continues the top-screen
@@ -17,6 +16,7 @@
 // changes and are kept alive through GC roots.
 
 #include "dual_screen.h"
+#include "cn_font.h"
 #include "types.h"
 #include "plat.h"
 
@@ -27,6 +27,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace dual {
@@ -224,7 +225,7 @@ RasterizerState* g_scissorRs = nullptr;
 
 // ============================================================================ managed text cache
 
-int g_langStamp = 0;             // bumps on language / font change
+int g_langStamp = 0;             // invalidates text cached before the HD language is available
 
 // GC roots must point at the Object sub-object (String derives from Object virtually),
 // so every rooted String* is mirrored by an Object* anchor.
@@ -249,54 +250,79 @@ void txtSet(Txt& t, String* s) {
     t.anchor = s ? static_cast<::System::Object*>(s) : nullptr;
 }
 
-// The bottom screen always uses the HD variable-width font (the HD "Variable Width Font"
-// option, which reads much better at 1x on the small screen); Chinese keeps the HD bitmap font.
-bool g_isChn = false;
-SpriteFont* uiFont() {
-    SpriteFont* f = GameSettings::Uncensored ? Resources::smallFont_vwf_redux : Resources::smallFont_vwf;
-    return f ? f : Resources::get_GameFont();
-}
+constexpr int kUiSmallPx = 8;
+constexpr int kUiBodyPx = 10;
+constexpr int kUiHeaderPx = 12;
 
 void txtMeasure(Txt& t) {
-    t.w = t.h = 0;
-    if (!t.s) return;
-    Vector2 m;
-    if (g_isChn) {
-        if (!Resources::get_GameFont()) return;
-        m = DrawHelper::MeasureString(t.s);
-    } else {
-        SpriteFont* f = uiFont();
-        if (!f) return;
-        m = f->MeasureString(t.s);
-    }
+    Vector2 m = t.s ? ::cn::measure(t.s, kUiBodyPx) : Vector2(0, 0);
     t.w = m.X;
     t.h = m.Y;
 }
 
 String* managed(const char* s) { return String::FromUtf8(std::string(s)); }
 
-// Uncached .lng lookup (only used when a cached Txt is rebuilt).
-String* lngStr(const char* key, const char* fallback = nullptr) {
-    String* v = nullptr;
-    if (Game1::LanguageManager) v = Game1::LanguageManager->GetString(managed(key), managed(fallback ? fallback : key), false, false);
-    return v ? v : managed(fallback ? fallback : key);
+// Load the PC Chinese UI and map text directly into a separate dictionary. Never
+// change the HD language index or refresh/repoint its active textures to read UI text.
+// The fixed Chinese HD language can share its table; a separate table is only
+// needed by host builds or when HD draws another language.
+String* uiCnStr(const char* key, const char* fallback = nullptr) {
+    using UiStrings = ::System::Collections::Generic::Dictionary<String*, String*>;
+    using GameFS = ::ProjectZ::InGame::Things::GameFS;
+    static UiStrings* strings = nullptr;
+    auto* lang = Game1::LanguageManager;
+    const bool liveIsChinese = lang && lang->_languageStrings && lang->CurrentLanguageCode &&
+                               lang->CurrentLanguageCode->s == u"chn";
+    if (!liveIsChinese && !strings && lang && lang->_languageStrings && Values::PathDataFolder) {
+        strings = ::System::gc_new<UiStrings>(
+            static_cast<::System::Collections::Generic::IEqualityComparer<String*>*>(
+                ::System::StringComparer::get_OrdinalIgnoreCase()));
+        ::System::gc::pin(static_cast<::System::Object*>(strings));
+        auto* dir = ::System::IO::Path::Combine(Values::PathDataFolder, managed("Languages"));
+        for (const char* file : {"chn.lng", "dialog_chn.lng"}) {
+            auto* path = ::System::IO::Path::Combine(dir, managed(file));
+            if (GameFS::Exists(path)) lang->LoadFile(strings, path);
+        }
+    }
+    auto* strKey = managed(key);
+    String* value = nullptr;
+    auto* chinese = liveIsChinese ? lang->get_Strings() : strings;
+    if (chinese && chinese->TryGetValue(strKey, value) && value && !value->s.empty()) {
+        // Some PC menu entries are still in English. Keep the port's Chinese
+        // fallback in that case (numeric/ASCII-only labels use the fallback too).
+        // The shipped Chinese dungeon names retain an English "Level N--"
+        // first line. Keep the actual dungeon name and replace only that prefix.
+        if (std::strncmp(key, "map_level_", 10) == 0 && value->s.compare(0, 6, u"Level ") == 0) {
+            const size_t end = value->s.find(u"--", 6);
+            if (end != std::u16string::npos)
+                return String::New(u"第 " + value->s.substr(6, end - 6) + u" 座迷宫" + value->s.substr(end + 2));
+        }
+        if (!fallback || std::any_of(value->s.begin(), value->s.end(), [](char16_t c) {
+            return c >= 0x3400 && c <= 0x9fff;
+        })) return value;
+    }
+    if (!fallback && lang && lang->_languageStrings && lang->_languageStrings->get_Length() != 0 &&
+        lang->_languageStrings->at(0)->TryGetValue(strKey, value) && value) return value;
+    return managed(fallback ? fallback : "");
 }
 
-// Localised string from the HD .lng files (dialog strings included).
+// Legacy settings helpers still consume the live language; the current layout
+// uses uiCnStr instead.
+String* lngStr(const char* key, const char* fallback = nullptr) {
+    auto* lang = Game1::LanguageManager;
+    auto* def = managed(fallback ? fallback : key);
+    return lang ? lang->GetString(managed(key), def, false, false) : def;
+}
+
 Txt& lng(Txt& t, const char* key, const char* fallback = nullptr) {
     if (t.stamp == g_langStamp && t.s) return t;
     txtRoot(t);
-    String* v = nullptr;
-    if (Game1::LanguageManager) {
-        v = Game1::LanguageManager->GetString(managed(key), managed(fallback ? fallback : key), false, false);
-    }
-    txtSet(t, v ? v : managed(fallback ? fallback : key));
+    txtSet(t, uiCnStr(key, fallback));
     t.stamp = g_langStamp;
     txtMeasure(t);
     return t;
 }
 
-// Port-specific literal (English).
 Txt& lit(Txt& t, const char* s) {
     if (t.stamp == g_langStamp && t.s) return t;
     txtRoot(t);
@@ -928,13 +954,7 @@ struct DrawCtx {
     void text(Txt& t, float x, float y, Color c) {
         if (!t.s) return;
         begin();
-        if (g_isChn) {
-            if (!Resources::get_GameFont()) return;
-            DrawHelper::DrawString_SpriteBatch_s_Vector2_Color_f_Vector2_f_SpriteEffects_f(
-                sb, t.s, Vector2(std::floor(x), std::floor(y)), c, 0.0f, Vector2(0, 0), 1.0f, SpriteEffects::None, 0.0f);
-        } else if (SpriteFont* f = uiFont()) {
-            sb->DrawString(f, t.s, Vector2(std::floor(x), std::floor(y)), c);
-        }
+        ::cn::draw(sb, t.s, Vector2(std::floor(x), std::floor(y)), c, kUiBodyPx);
     }
     void textC(Txt& t, float cx, float y, Color c) { text(t, cx - std::floor(t.w / 2), y, c); }
     // White text with a 1px dark outline, for text over artwork.
@@ -943,11 +963,10 @@ struct DrawCtx {
         text(t, x, y, c);
     }
     void header(Txt& t, float cx, float y, Color c) {
-        SpriteFont* f = Resources::GameHeaderFont;
-        if (!t.s || !f) return;
+        if (!t.s) return;
         begin();
-        Vector2 m = f->MeasureString(t.s);
-        sb->DrawString(f, t.s, Vector2(std::floor(cx - m.X / 2), std::floor(y)), c);
+        Vector2 m = ::cn::measure(t.s, kUiHeaderPx);
+        ::cn::draw(sb, t.s, Vector2(std::floor(cx - m.X / 2), std::floor(y)), c, kUiHeaderPx);
     }
 };
 
@@ -1252,50 +1271,77 @@ bool roomDiscovered(int x, int y) {
     return gm->MapVisibility->at(x, y) || (o && o->get_MapFreeNavigation());
 }
 
-// Place names keep the HD line break ("Madam MeowMeow's House\nBeware of Dog!"); a line that is
-// still too wide is wrapped at a space. Never cut.
+// A two-line native UI textbox. HD .lng uses both actual and escaped newlines
+// and often adds ASCII spaces to indent the second line.
 struct NameLines { Txt l1, l2; int key = -1; };
 NameLines g_nameLines;
 
 std::string trimSpaces(const std::string& t) {
-    size_t a = t.find_first_not_of(' '), b = t.find_last_not_of(' ');
+    constexpr char spaces[] = " \t\r\n";
+    size_t a = t.find_first_not_of(spaces), b = t.find_last_not_of(spaces);
     return a == std::string::npos ? std::string() : t.substr(a, b - a + 1);
 }
 
-float measureUi(const std::string& t) {
-    if (t.empty()) return 0;
-    Txt tmp;   // not rooted: only measured, then dropped
-    tmp.s = managed(t.c_str());
-    txtMeasure(tmp);
-    return tmp.w;
+std::string normalizeUiBreaks(std::string text) {
+    for (size_t pos = 0; (pos = text.find("\\n", pos)) != std::string::npos;) text.replace(pos, 2, "\n");
+    return text;
+}
+
+float measureUi(const std::u16string& t) {
+    return t.empty() ? 0.0f : ::cn::measure(String::New(t), kUiBodyPx).X;
+}
+
+String* fitUiLine(const std::u16string& line, float maxW) {
+    if (measureUi(line) <= maxW) return String::New(line);
+    for (size_t i = line.size(); i > 0; --i) {
+        if (i < line.size() && line[i] >= 0xdc00 && line[i] <= 0xdfff) continue;
+        std::u16string candidate = line.substr(0, i) + u"…";
+        if (measureUi(candidate) <= maxW) return String::New(candidate);
+    }
+    return String::New(u"…");
 }
 
 NameLines& nameLinesFor(String* v, int key, float maxW) {
     if (g_nameLines.key == key && g_nameLines.l1.s) return g_nameLines;
     g_nameLines.key = key;
-    std::string in = v ? v->utf8() : std::string();
+    std::string in = trimSpaces(normalizeUiBreaks(v ? v->utf8() : std::string()));
     std::string a, b;
-    size_t nl = in.find("\\n");
-    size_t nl2 = in.find('\n');
-    if (nl != std::string::npos) { a = in.substr(0, nl); b = in.substr(nl + 2); }
-    else if (nl2 != std::string::npos) { a = in.substr(0, nl2); b = in.substr(nl2 + 1); }
-    else a = in;
-    a = trimSpaces(a);
-    b = trimSpaces(b);
-    if (b.empty() && measureUi(a) > maxW) {
-        // Wrap at the space closest to the middle that makes both halves fit.
-        size_t best = std::string::npos;
-        for (size_t i = 0; i < a.size(); ++i) {
-            if (a[i] != ' ') continue;
-            if (measureUi(a.substr(0, i)) <= maxW && measureUi(a.substr(i + 1)) <= maxW) {
-                if (best == std::string::npos || std::abs(static_cast<int>(i) - static_cast<int>(a.size() / 2)) <
-                                                  std::abs(static_cast<int>(best) - static_cast<int>(a.size() / 2))) best = i;
-            }
-        }
-        if (best != std::string::npos) { b = a.substr(best + 1); a = a.substr(0, best); }
+    size_t nl = in.find('\n');
+    if (nl == std::string::npos) a = in;
+    else {
+        a = trimSpaces(in.substr(0, nl));
+        b = trimSpaces(in.substr(nl + 1));
+        std::replace(b.begin(), b.end(), '\n', ' ');
     }
-    own(g_nameLines.l1, key, managed(a.c_str()));
-    own(g_nameLines.l2, key, managed(b.c_str()));
+    std::u16string left = managed(a.c_str())->s, right = managed(b.c_str())->s;
+    if (right.empty() && measureUi(left) > maxW) {
+        // Try every glyph boundary (not UTF-8 bytes). Keep English words and
+        // avoid beginning the second line with Chinese closing punctuation.
+        const auto& text = left;
+        auto asciiWord = [](char16_t c) { return (c >= u'A' && c <= u'Z') ||
+            (c >= u'a' && c <= u'z') || (c >= u'0' && c <= u'9'); };
+        size_t best = 0, fallback = 0;
+        for (size_t i = 1; i < text.size(); ++i) {
+            char16_t next = text[i];
+            if (next >= 0xdc00 && next <= 0xdfff) continue;
+            if (measureUi(text.substr(0, i)) > maxW) break;
+            fallback = i;
+            if (asciiWord(text[i - 1]) && asciiWord(next)) continue;
+            if (std::u16string_view(u"，。！？、：；）》】」』").find(next) != std::u16string_view::npos) continue;
+            best = i;
+        }
+        if (best || fallback) {
+            const size_t i = best ? best : fallback;
+            right = text.substr(i);
+            left.resize(i);
+            while (!left.empty() && left.back() == u' ') left.pop_back();
+            while (!right.empty() && right.front() == u' ') right.erase(0, 1);
+        }
+    }
+    // Flush each line independently: a forced break or a very long name can
+    // still exceed the available width even after wrapping.
+    own(g_nameLines.l1, key, fitUiLine(left, maxW));
+    own(g_nameLines.l2, key, fitUiLine(right, maxW));
     return g_nameLines;
 }
 
@@ -1304,7 +1350,7 @@ String* placeString(int x, int y) {
     String* dialogKey = (o && o->_mapOverlay && o->_mapOverlay->_mapDialog) ? o->_mapOverlay->_mapDialog->at(y, x) : nullptr;
     std::string k = dialogKey ? dialogKey->utf8() : std::string("map_tal_tal");
     for (auto& r : kOwlRedirect) if (k == r[0]) k = r[1];
-    return lngStr(k.c_str(), "");
+    return uiCnStr(k.c_str());
 }
 
 int mapScaleFor() { return std::clamp(g_mapZoom, 1, 3); }
@@ -1402,71 +1448,9 @@ template <class P> P* page() {
 void markDirty() { g_settingsDirty = true; }
 
 // ---- getters / setters (side effects follow the HD settings pages)
-int gLang() { return Game1::LanguageManager ? Game1::LanguageManager->CurrentLanguageIndex : 0; }
-bool languageUsable(Language* lang, int idx) {
-    auto* codes = lang->get_LanguageCode();
-    if (!codes || idx < 0 || idx >= codes->get_Count()) return false;
-    String* code = codes->get_Item(idx);
-    return !code || ::System::Port3dsLanguageAvailable(code->utf8().c_str());
-}
-
-void applyLanguage(Language* lang, int idx) {
-    auto* codes = lang->get_LanguageCode();
-    lang->CurrentLanguageIndex = idx;
-    if (codes && idx < codes->get_Count()) lang->CurrentLanguageCode = codes->get_Item(idx);
-    Resources::RefreshDynamicResources();
-    if (Game1::ScreenManager && Game1::ScreenManager->Intro) Game1::ScreenManager->Intro->RefreshIntroResources();
-}
-
-// Next / previous language that has its assets on this platform (all of them on the host).
-void sLang(int dir) {
-    Language* lang = Game1::LanguageManager;
-    if (!lang || !lang->_languageStrings || lang->_languageStrings->get_Length() <= 0) return;
-    auto* codes = lang->get_LanguageCode();
-    if (!codes || codes->get_Count() <= 0) return;
-    int len = std::min<int>(lang->_languageStrings->get_Length(), codes->get_Count());
-    int idx = lang->CurrentLanguageIndex;
-    for (int i = 0; i < len; ++i) {
-        idx = (idx + (dir >= 0 ? 1 : -1) + len) % len;
-        if (languageUsable(lang, idx)) break;
-    }
-    applyLanguage(lang, idx);
-}
-
-// The HD can also change the language by itself (its title-menu settings page, or the settings
-// file at boot). If it lands on a language without assets: a step from the previous language
-// moves on to the next usable one, anything else (loading) falls back to English.
 std::string fromLangCode() {
-    Language* lang = Game1::LanguageManager;
+    auto* lang = Game1::LanguageManager;
     return (lang && lang->CurrentLanguageCode) ? lang->CurrentLanguageCode->utf8() : std::string("?");
-}
-
-void validateLanguage() {
-    static int s_lastGood = -1;
-    Language* lang = Game1::LanguageManager;
-    if (!lang || !lang->_languageStrings || lang->_languageStrings->get_Length() <= 0) return;
-    auto* codes = lang->get_LanguageCode();
-    if (!codes || codes->get_Count() <= 0) return;
-    int cur = lang->CurrentLanguageIndex;
-    if (cur == s_lastGood) return;
-    if (languageUsable(lang, cur)) { s_lastGood = cur; return; }
-    int len = std::min<int>(lang->_languageStrings->get_Length(), codes->get_Count());
-    int idx = -1;
-    if (s_lastGood >= 0 && cur == (s_lastGood + 1) % len) {
-        for (int i = 1; i <= len; ++i) {
-            int c = (cur + i) % len;
-            if (languageUsable(lang, c)) { idx = c; break; }
-        }
-    } else {
-        for (int i = 0; i < codes->get_Count(); ++i) {
-            String* c = codes->get_Item(i);
-            if (c && c->s == u"eng") { idx = i; break; }
-        }
-        if (idx < 0) idx = 0;
-    }
-    applyLanguage(lang, idx);
-    s_lastGood = idx;
-    ++g_langStamp;
 }
 
 int gBorder() { return GameSettings::MenuBorder; }
@@ -1598,7 +1582,6 @@ const char* const kTeleVals[] = {"settings_redux_dungeonteleport_01", "settings_
 const char* const kCamVals[] = {"settings_camera_cameratypeA", "settings_camera_cameratypeB", "settings_camera_cameratypeC"};
 
 Row kGameRows[] = {
-    {RowKind::Cycle, "settings_game_language", gLang, sLang, -1, 1, 1, nullptr, {}, {}},
     {RowKind::Cycle, "settings_game_menubricks", gBorder, sBorder, 0, 2, 1, kBorderVals, {}, {}},
     {RowKind::Toggle, "settings_game_classicsword", g_classicSword, s_classicSword, 0, 1, 1, nullptr, {}, {}},
     {RowKind::Toggle, "settings_game_autosave", g_autosave, s_autosave, 0, 1, 1, nullptr, {}, {}},
@@ -1679,10 +1662,6 @@ int listContentH(const Category& cat) { return cat.count * ROW_H; }
 Txt& rowValue(Row& r) {
     int v = r.get ? r.get() : 0;
     if (r.kind == RowKind::Slider) return fmt(r.v, v, "%s%d%%");
-    if (std::strcmp(r.label, "settings_game_language") == 0) {
-        if (r.v.value != v * 1000 + g_langStamp || !r.v.s) own(r.v, v * 1000 + g_langStamp, managed(""));
-        return r.v;
-    }
     if (std::strcmp(r.label, "Heart Size") == 0 || std::strcmp(r.label, "Text Size") == 0) return fmt(r.v, v, "%s%dx");
     if (std::strcmp(r.label, "settings_video_game_scale") == 0) {
         if (v <= 0) {
@@ -1836,9 +1815,6 @@ void settingsRowAction(int row, int dir) {
     if (!r.get || !r.set) return;
     if (r.kind == RowKind::Toggle) {
         r.set(r.get() ? 0 : 1);
-    } else if (std::strcmp(r.label, "settings_game_language") == 0) {
-        r.set(dir);
-        ++g_langStamp;
     } else {
         int v = r.get() + dir * r.step;
         if (r.kind == RowKind::Slider) v = std::clamp(v, r.min, r.max);
@@ -2053,13 +2029,13 @@ void drawMenuCard(DrawCtx& c) {
     static Txt tHead, tInv, tInvD, tMap, tMapD, tSet, tSetD, tFoot;
     int x = 12, y = 56, w = SCREEN_W - 24, h = 132;
     drawSolidBox(c, x, y, w, h);
-    c.header(lit(tHead, "Touch Screen"), SCREEN_W / 2.0f, y + 4, kWhite);
+    c.header(lit(tHead, "触摸屏"), SCREEN_W / 2.0f, y + 4, kWhite);
     GameManager* gm = Game1::GameManager;
     struct Line { Txt* t; Txt* d; const char* key; const char* fb; const char* desc; };
     Line lines[3] = {
-        {&tInv, &tInvD, "overlay_inventory", "Inventory", "Tap an item, then a button"},
-        {&tMap, &tMapD, "overlay_map", "Map", "Tap a place; - / + zoom"},
-        {&tSet, &tSetD, "settings_menu_header", "Settings", "Gear: options, save, quit"},
+        {&tInv, &tInvD, "overlay_inventory", "道具栏", "先点道具，再点按键"},
+        {&tMap, &tMapD, "overlay_map", "地图", "点选地点；用 - / + 缩放"},
+        {&tSet, &tSetD, "settings_menu_header", "设置", "齿轮：设置、保存、退出"},
     };
     for (int i = 0; i < 3; ++i) {
         int ly = y + 30 + i * 30;
@@ -2081,7 +2057,7 @@ void drawMenuCard(DrawCtx& c) {
         c.text(lng(*lines[i].t, lines[i].key, lines[i].fb), x + 44, ly + 1, kWhite);
         c.text(lit(*lines[i].d, lines[i].desc), x + 44, ly + 12, Color(170, 180, 210, 255));
     }
-    c.textC(lit(tFoot, "START  items     SELECT  map"), SCREEN_W / 2.0f, y + h - 13, Color(200, 200, 200, 255));
+    c.textC(lit(tFoot, "START 道具　SELECT 地图"), SCREEN_W / 2.0f, y + h - 13, Color(200, 200, 200, 255));
 }
 
 bool psActive();
@@ -2115,14 +2091,14 @@ void drawIntroMode(DrawCtx& c, bool menu) {
     if (!Game1::get_FinishedLoading()) {
         static int s_dots = 0;
         s_dots = (g_frame / 20) % 4;
-        drawPrompt(c, fmt(tLoading, s_dots, "Loading%s", s_dots == 0 ? "" : s_dots == 1 ? "." : s_dots == 2 ? ".." : "..."), 200, false);
+        drawPrompt(c, fmt(tLoading, s_dots, "正在加载%s", s_dots == 0 ? "" : s_dots == 1 ? "." : s_dots == 2 ? ".." : "..."), 200, false);
         return;
     }
     if (title) {
-        drawPrompt(c, lit(tStart, "PRESS START"), 132, true, true);
-        drawPrompt(c, lit(tTap, "or touch the screen"), 156, false);
+        drawPrompt(c, lit(tStart, "按 START"), 132, true, true);
+        drawPrompt(c, lit(tTap, "或轻触屏幕"), 156, false);
     } else {
-        drawPrompt(c, lit(tStart, "PRESS START"), 196, true, true);
+        drawPrompt(c, lit(tStart, "按 START"), 196, true, true);
     }
     regBtn(BTN_INTRO_TAP, 0, 0, SCREEN_W, SCREEN_H);
 }
@@ -2660,13 +2636,6 @@ void testLate() {
     }
     if (s_frames == 10) {
         if (std::getenv("LADXHD_TEST_VWF")) s_vwf(1);   // Variable Width Font through the menu setter
-        // LADXHD_TEST_FORCE_LANG=deu: pretend the settings file had that language.
-        if (const char* fl = std::getenv("LADXHD_TEST_FORCE_LANG")) {
-            Language* lang = Game1::LanguageManager;
-            auto* codes = lang ? lang->get_LanguageCode() : nullptr;
-            for (int i = 0; codes && i < codes->get_Count(); ++i)
-                if (codes->get_Item(i)->utf8() == fl) { lang->CurrentLanguageIndex = i; lang->CurrentLanguageCode = codes->get_Item(i); }
-        }
     }
     if (s_frames == 200) {
         if (OverlayManager* o = overlay()) if (o->TextboxOverlay && o->TextboxOverlay->IsOpen) o->TextboxOverlay->Init();
@@ -2841,7 +2810,6 @@ void update() {
     init3dsDefaults(gm);
     maybeRunTestScenario();
 
-    validateLanguage();
     if (!g_scenario.empty() && Game1::LanguageManager) {
         static int s_logged = -2;
         if (Game1::LanguageManager->CurrentLanguageIndex != s_logged) {
@@ -2850,13 +2818,10 @@ void update() {
         }
     }
     if (Game1::LanguageManager) {
-        static int s_lang = -1;
-        static bool s_vwf = false;
-        if (Game1::LanguageManager->CurrentLanguageIndex != s_lang || GameSettings::VarWidthFont != s_vwf) {
-            s_lang = Game1::LanguageManager->CurrentLanguageIndex;
-            s_vwf = GameSettings::VarWidthFont;
-            String* code = Game1::LanguageManager->CurrentLanguageCode;
-            g_isChn = code && code->s.size() == 3 && code->s[0] == u'c' && code->s[1] == u'h' && code->s[2] == u'n';
+        static String* s_lang = nullptr;
+        String* lang = Game1::LanguageManager->CurrentLanguageCode;
+        if (lang != s_lang) {
+            s_lang = lang;
             ++g_langStamp;
         }
     }

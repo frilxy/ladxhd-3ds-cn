@@ -4112,18 +4112,7 @@ auto ::ProjectZ::InGame::Pages::GameSettingsPage::__ctor(int32_t width, int32_t 
     (this->_gameSettingsList = ([&]() -> ::ProjectZ::InGame::Interface::InterfaceListLayout* { auto __t1 = (::System::gc_alloc<::ProjectZ::InGame::Interface::InterfaceListLayout>())->__ctor(); (__t1->Size = ::Microsoft::Xna::Framework::Point(width, (height - 12))); (__t1->Selectable = true); return __t1; }()));
     this->_gameSettingsList->AddElement_InterfaceElement(static_cast<::ProjectZ::InGame::Interface::InterfaceElement*>((::System::gc_alloc<::ProjectZ::InGame::Interface::InterfaceLabel>())->__ctor_SpriteFont_s_Point_Point(::ProjectZ::InGame::Graphics::Resources::GameHeaderFont, __S(3348), ::Microsoft::Xna::Framework::Point(buttonWidth, static_cast<int32_t>((static_cast<double>(height) * ::ProjectZ::InGame::Things::Values::MenuHeaderSize))), ::Microsoft::Xna::Framework::Point(0, 0))));
     (this->_contentLayout = ([&]() -> ::ProjectZ::InGame::Interface::InterfaceListLayout* { auto __t2 = (::System::gc_alloc<::ProjectZ::InGame::Interface::InterfaceListLayout>())->__ctor(); (__t2->Size = ::Microsoft::Xna::Framework::Point(width, (static_cast<int32_t>((static_cast<double>(height) * ::ProjectZ::InGame::Things::Values::MenuContentSize)) - 12))); (__t2->Selectable = true); (__t2->ContentAlignment = ::ProjectZ::InGame::Interface::InterfaceElement_Gravities::Top); (__t2->Scrollable = true); return __t2; }()));
-    this->_contentLayout->AddElement_InterfaceElement(static_cast<::ProjectZ::InGame::Interface::InterfaceElement*>((::System::gc_alloc<::ProjectZ::InGame::Interface::InterfaceButton>())->__ctor_Point_Point_s_BFunction(::Microsoft::Xna::Framework::Point(buttonWidth, buttonHeight), ::Microsoft::Xna::Framework::Point(0, 2), __S(3349), ([&]() { auto __t3 = this; return ::System::Delegate<void(::ProjectZ::InGame::Interface::InterfaceElement*)>::Method((intptr_t)2315, __t3, [__t3](::ProjectZ::InGame::Interface::InterfaceElement* __a0) -> void { __t3->PressButtonLanguageChange(__a0); }); }()))));
-    this->_tooltips->Add(__S(3350));
-    (this->_sliderSubLanguage = ([&]() -> ::ProjectZ::InGame::Interface::InterfaceSlider* { auto __t13 = ([&]() { auto __t4 = __S(3351); auto __t5 = buttonWidth; auto __t6 = sliderHeight; auto __t7 = ::Microsoft::Xna::Framework::Point(1, 2); auto __t8 = 0; auto __t9 = 2; auto __t10 = 1; auto __t11 = ::ProjectZ::Game1::LanguageManager->CurrentSubLanguageIndex; auto __t12 = ::System::Delegate<void(int32_t)>::New({}, [=](int32_t number) -> void
-        {
-            (::ProjectZ::Game1::LanguageManager->CurrentSubLanguageIndex = number);
-            return;
-        }); return (::System::gc_alloc<::ProjectZ::InGame::Interface::InterfaceSlider>())->__ctor_s_i_i_Point_i_i_i_i_BFunction(__t4, __t5, __t6, __t7, __t8, __t9, __t10, __t11, __t12); }()); (__t13->SetString = ::System::Delegate<::System::String*(int32_t)>::New({static_cast<::System::Object*>(this)}, [=, this](int32_t number) -> ::System::String*
-        {
-            return this->LangSliderAdjustment(number);
-        })); return __t13; }()));
-    this->_contentLayout->AddElement_InterfaceElement(static_cast<::ProjectZ::InGame::Interface::InterfaceElement*>(this->_sliderSubLanguage));
-    this->_tooltips->Add(__S(3352));
+    // [cn] The localized port no longer offers an HD language or dialect selector.
     (this->_toggleClassicSword = ([&]() { auto __t14 = ::Microsoft::Xna::Framework::Point(buttonWidth, buttonHeight); auto __t15 = ::Microsoft::Xna::Framework::Point(5, 2); auto __t16 = __S(3353); auto __t17 = ::ProjectZ::InGame::Things::GameSettings::ClassicSword; auto __t18 = ::System::Delegate<void(bool)>::New({}, [=](bool newState) -> void
         {
             (::ProjectZ::InGame::Things::GameSettings::ClassicSword = newState);

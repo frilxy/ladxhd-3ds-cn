@@ -3936,8 +3936,16 @@ auto ::ProjectZ::InGame::Things::Language::Load() -> void {
         {
             return languageStrings->v->get_Item(k);
         }))));
-    (this->CurrentLanguageIndex = ::System::Math::Clamp(this->CurrentLanguageIndex, 0, (this->_languageStrings->get_Length() - 1)));
-    (this->CurrentLanguageCode = this->get_LanguageCode()->get_Item(this->CurrentLanguageIndex));
+    // The localized port is fixed to the installed Chinese table. Keep English at
+    // index 0 for GetString's fallback; old saved indices are not portable.
+    this->CurrentLanguageIndex = 0;
+    for (int i = 1; i < this->get_LanguageCode()->get_Count(); ++i) {
+        if (this->get_LanguageCode()->get_Item(i)->Equals(__S(56), static_cast<::System::StringComparison>(5))) {
+            this->CurrentLanguageIndex = i;
+            break;
+        }
+    }
+    this->CurrentLanguageCode = this->CurrentLanguageIndex != 0 ? __S(56) : __S(557);
 }
 
 auto ::ProjectZ::InGame::Things::Language::LoadLanguageEntry(::System::Collections::Generic::Dictionary<::System::String*, ::System::Collections::Generic::Dictionary<::System::String*, ::System::String*>*>* languageStrings, ::System::String* filePath) -> void {
@@ -4030,8 +4038,7 @@ auto ::ProjectZ::InGame::Things::Language::GetString(::System::String* strKey, :
 }
 
 auto ::ProjectZ::InGame::Things::Language::ToggleLanguage() -> void {
-    (this->CurrentLanguageIndex = ((this->CurrentLanguageIndex + 1) % this->_languageStrings->get_Length()));
-    (this->CurrentLanguageCode = this->get_LanguageCode()->get_Item(this->CurrentLanguageIndex));
+    // The English table is still available for missing keys, not as a selectable language.
 }
 
 auto ::ProjectZ::InGame::Things::Language::ReplacePlaceholderTag(::System::String* inputString) -> ::System::String* {

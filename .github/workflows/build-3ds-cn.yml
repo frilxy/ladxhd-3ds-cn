@@ -1,0 +1,36 @@
+name: Build 3DS Chinese edition
+
+on:
+  push:
+    branches: [main, 'feat/**', 'fix/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  homebrew:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitarm@sha256:15b79ce75822c289538d8153da5fa7aafe5e6adc32ad8a575a197beca0f0761b
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Guard against packaging game resources
+        run: |
+          test -z "$(git ls-files 3ds sd)"
+          test -f fonts/ladx-glyphs.bin
+          python3 tools/check_cn_fonts.py
+      - name: Build 3DSX
+        run: make -f Makefile.3ds -j2
+      - name: Check header and name artifact
+        run: |
+          test "$(od -An -N4 -t x1 ladxhd3ds.3dsx | tr -d ' \n')" = 33445358
+          mkdir -p out
+          cp ladxhd3ds.3dsx out/ladxhd-3ds-0.9.0-cn.3dsx
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ladxhd-3ds-0.9.0-cn
+          path: out/ladxhd-3ds-0.9.0-cn.3dsx
+          if-no-files-found: error

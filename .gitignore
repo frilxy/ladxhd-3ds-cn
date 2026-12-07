@@ -14,6 +14,7 @@
 /out/
 /assets-out/
 /sd/
+/3ds/
 
 # Third-party tools fetched separately (see README)
 /ref/

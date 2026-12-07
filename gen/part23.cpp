@@ -5693,14 +5693,40 @@ auto ::ProjectZ::InGame::Screens::IntroScreen::Load(::Microsoft::Xna::Framework:
 }
 
 auto ::ProjectZ::InGame::Screens::IntroScreen::RefreshIntroResources() -> void {
-    ::System::String* texExtension = __S(0);
-    if (::System::String::op_Equality(::ProjectZ::Game1::LanguageManager->CurrentLanguageCode, __S(56)))
-    {
-        (texExtension = __S(3739));
+    using Resources = ::ProjectZ::InGame::Graphics::Resources;
+    this->_spriteLogo0 = Resources::GetSprite(__S(3715));
+    this->_spriteLogo1 = Resources::GetSprite(__S(3716));
+    this->_spriteDX = Resources::GetSprite(__S(3717));
+    if (!::System::String::op_Equality(::ProjectZ::Game1::LanguageManager->CurrentLanguageCode, __S(56))) return;
+
+    // Chinese branding is optional and separate from the beach, mountains and icons.
+    // Don't use GetTexture here: it can resolve a missing localized name to the base PNG.
+    static bool triedChineseTitle = false;
+    if (!triedChineseTitle) {
+        triedChineseTitle = true;
+        auto*& texture = ::ProjectZ::InGame::Screens::IntroScreen::_sprIntro_chn;
+        if (!Resources::TextureList->TryGetValue(__S(3722), texture) || !texture || texture->disposed) {
+            auto* path = ::System::IO::Path::Combine(::ProjectZ::InGame::Things::Values::PathDataFolder, __S(2951), __S(3722));
+            if (::ProjectZ::InGame::Things::GameFS::Exists(path)) Resources::TryLoadTextures(texture, path);
+        }
     }
-    (this->_spriteLogo0 = ::ProjectZ::InGame::Graphics::Resources::GetSprite(::System::String::Concat(__S(3715), texExtension)));
-    (this->_spriteLogo1 = ::ProjectZ::InGame::Graphics::Resources::GetSprite(::System::String::Concat(__S(3716), texExtension)));
-    (this->_spriteDX = ::ProjectZ::InGame::Graphics::Resources::GetSprite(::System::String::Concat(__S(3717), texExtension)));
+
+    auto* texture = ::ProjectZ::InGame::Screens::IntroScreen::_sprIntro_chn;
+    if (!texture || texture->disposed || !texture->tex) return;
+    auto findChinese = [texture](::System::String* key) -> ::ProjectZ::InGame::Graphics::DictAtlasEntry* {
+        ::ProjectZ::InGame::Graphics::DictAtlasEntry* entry = nullptr;
+        if (!Resources::SpriteAtlasChn->TryGetValue(::System::String::Concat(key, __S(3739)), entry) || !entry || entry->Texture != texture) return nullptr;
+        const auto& r = entry->ScaledRectangle;
+        return (r.X >= 0 && r.Y >= 0 && r.Width > 0 && r.Height > 0 && r.get_Right() <= texture->w && r.get_Bottom() <= texture->h) ? entry : nullptr;
+    };
+    auto* logo0 = findChinese(__S(3715));
+    auto* logo1 = findChinese(__S(3716));
+    auto* dx = findChinese(__S(3717));
+    if (logo0 && logo1 && dx) {
+        this->_spriteLogo0 = logo0;
+        this->_spriteLogo1 = logo1;
+        this->_spriteDX = dx;
+    }
 }
 
 auto ::ProjectZ::InGame::Screens::IntroScreen::OnLoad() -> void {
@@ -6396,14 +6422,9 @@ auto ::ProjectZ::InGame::Screens::IntroScreen::DrawBeach(::Microsoft::Xna::Frame
 }
 
 auto ::ProjectZ::InGame::Screens::IntroScreen::get__sprIntro() -> ::Microsoft::Xna::Framework::Graphics::Texture2D* {
-#ifdef __3DS__
-    auto* c = ::ProjectZ::Game1::LanguageManager ? ::ProjectZ::Game1::LanguageManager->CurrentLanguageCode : nullptr;
-    bool por = c && (::System::String::op_Equality(c, __S(2944)) || ::System::String::op_Equality(c, __S(2945)));
-    auto* t = por ? ::ProjectZ::InGame::Screens::IntroScreen::_sprIntro_por : ::ProjectZ::InGame::Screens::IntroScreen::_sprIntro_eng;
-    return t ? t : (::ProjectZ::InGame::Screens::IntroScreen::_sprIntro_eng ? ::ProjectZ::InGame::Screens::IntroScreen::_sprIntro_eng : ::ProjectZ::InGame::Screens::IntroScreen::_sprIntro_por);
-#else
-    return ([&]() -> ::Microsoft::Xna::Framework::Graphics::Texture2D* {  auto __t1 = ::ProjectZ::Game1::LanguageManager->CurrentLanguageCode; {  if (::System::String::op_Equality(__t1, __S(56))) return ::ProjectZ::InGame::Screens::IntroScreen::_sprIntro_chn; } {  if (::System::String::op_Equality(__t1, __S(2939))) return ::ProjectZ::InGame::Screens::IntroScreen::_sprIntro_deu; } {  if (::System::String::op_Equality(__t1, __S(2940))) return ::ProjectZ::InGame::Screens::IntroScreen::_sprIntro_esp; } {  if (::System::String::op_Equality(__t1, __S(2941))) return ::ProjectZ::InGame::Screens::IntroScreen::_sprIntro_fre; } {  if (::System::String::op_Equality(__t1, __S(2942))) return ::ProjectZ::InGame::Screens::IntroScreen::_sprIntro_ind; } {  if (::System::String::op_Equality(__t1, __S(2943))) return ::ProjectZ::InGame::Screens::IntroScreen::_sprIntro_ita; } {  if (::System::String::op_Equality(__t1, __S(2944))) return ::ProjectZ::InGame::Screens::IntroScreen::_sprIntro_por; } {  if (::System::String::op_Equality(__t1, __S(2945))) return ::ProjectZ::InGame::Screens::IntroScreen::_sprIntro_por; } {  if (::System::String::op_Equality(__t1, __S(2946))) return ::ProjectZ::InGame::Screens::IntroScreen::_sprIntro_rus; } {  if (::System::String::op_Equality(__t1, __S(2947))) return ::ProjectZ::InGame::Screens::IntroScreen::_sprIntro_swe; } {  if (true) return ::ProjectZ::InGame::Screens::IntroScreen::_sprIntro_eng; } return ::System::switch_fail<::Microsoft::Xna::Framework::Graphics::Texture2D*>(); }());
-#endif
+    // The parallax source rectangles are defined by the base atlas. The localized
+    // title uses its own atlas entries and must not replace the background texture.
+    return ::ProjectZ::InGame::Screens::IntroScreen::_sprIntro_eng;
 }
 
 auto ::ProjectZ::InGame::Screens::IntroScreen::get_TransformMatrix() -> ::Microsoft::Xna::Framework::Matrix {

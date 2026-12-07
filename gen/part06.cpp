@@ -3590,8 +3590,7 @@ auto ::ProjectZ::InGame::SaveLoad::SettingsSaveLoad::LoadSettings() -> void {
     {
         return;
     }
-    (::ProjectZ::Game1::LanguageManager->CurrentLanguageIndex = saveManager->GetInt_s_i(__S(3611), ::ProjectZ::Game1::LanguageManager->CurrentLanguageIndex));
-    (::ProjectZ::Game1::LanguageManager->CurrentSubLanguageIndex = saveManager->GetInt_s_i(__S(3612), ::ProjectZ::Game1::LanguageManager->CurrentSubLanguageIndex));
+    // [cn] English is only a fallback; ignore old language and dialect indices.
     (::ProjectZ::InGame::Things::GameSettings::MenuBorder = saveManager->GetInt_s_i(__S(3613), ::ProjectZ::InGame::Things::GameSettings::MenuBorder));
     (::ProjectZ::InGame::Things::GameSettings::ClassicSword = saveManager->GetBool(__S(3614), ::ProjectZ::InGame::Things::GameSettings::ClassicSword));
     (::ProjectZ::InGame::Things::GameSettings::StoreSavePos = saveManager->GetBool(__S(3615), ::ProjectZ::InGame::Things::GameSettings::StoreSavePos));
@@ -3755,8 +3754,6 @@ auto ::ProjectZ::InGame::SaveLoad::SettingsSaveLoad::SaveSettings() -> void {
     saveManager->SetInt(::System::String::New(u"PortHudPanelDef0"), 1);
     saveManager->SetInt(::System::String::New(u"PortModernRupees"), ::dual::g_modernRupees);   // 3DS port (hand edit) [rupees]
     saveManager->SetInt(::System::String::New(u"PortTextScale"), ::dual::g_textScale);   // 3DS port (hand edit) [textsize]
-    saveManager->SetInt(__S(3611), ::ProjectZ::Game1::LanguageManager->CurrentLanguageIndex);
-    saveManager->SetInt(__S(3612), ::ProjectZ::Game1::LanguageManager->CurrentSubLanguageIndex);
     saveManager->SetInt(__S(3613), ::ProjectZ::InGame::Things::GameSettings::MenuBorder);
     saveManager->SetBool(__S(3614), ::ProjectZ::InGame::Things::GameSettings::ClassicSword);
     saveManager->SetBool(__S(3615), ::ProjectZ::InGame::Things::GameSettings::StoreSavePos);

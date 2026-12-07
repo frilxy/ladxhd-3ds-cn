@@ -743,17 +743,16 @@ inline ::Microsoft::Xna::Framework::Vector2::Vector2(const ::MonoGame::Extended:
 namespace MonoGame::Extended {
 namespace BitmapFonts {
 struct BitmapFont : virtual ::System::Object {
-    int32_t lineHeight = 16;
-    int32_t get_LineHeight() { return lineHeight; }
-    SizeF MeasureString(::System::String* s) { return {s ? 8.0f * s->get_Length() : 0.0f, (float)lineHeight}; }
+    int32_t get_LineHeight() { return 16; }
+    SizeF MeasureString(::System::String* s);
 };
 struct BitmapFontExtensions {
     using SB = ::Microsoft::Xna::Framework::Graphics::SpriteBatch;
     using V2 = ::Microsoft::Xna::Framework::Vector2;
     using C = ::Microsoft::Xna::Framework::Color;
     using R = ::Microsoft::Xna::Framework::Rectangle;
-    static void DrawString(SB*, BitmapFont*, ::System::String*, V2, C, ::System::Nullable<R>) {}
-    static void DrawString(SB*, BitmapFont*, ::System::String*, V2, C, float, V2, V2, ::Microsoft::Xna::Framework::Graphics::SpriteEffects, float, ::System::Nullable<R>) {}
+    static void DrawString(SB*, BitmapFont*, ::System::String*, V2, C, ::System::Nullable<R>);
+    static void DrawString(SB*, BitmapFont*, ::System::String*, V2, C, float, V2, V2, ::Microsoft::Xna::Framework::Graphics::SpriteEffects, float, ::System::Nullable<R>);
 };
 }
 }

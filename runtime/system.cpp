@@ -163,6 +163,8 @@ bool isSkipped3dsLocalizedPng(const std::string& p) {
     if (low.size() < 4 || low.compare(low.size() - 4, 4, ".png") != 0) return false;
     auto slash = low.rfind('/');
     std::string base = (slash == std::string::npos) ? low : low.substr(slash + 1);
+    // The Chinese title logo is the sole localized PNG loaded by the CN fork.
+    if (base == "intro_chn.png") return false;
     for (const char* tag : kSkipped3dsLangTags) {
         if (base.find(tag) != std::string::npos) return true;
     }
