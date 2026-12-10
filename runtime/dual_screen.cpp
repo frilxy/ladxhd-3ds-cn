@@ -2643,6 +2643,9 @@ void testLate() {
         }
         Game1::GameManager->InGameOverlay->OpenPhotoOverlay();
     }
+    // Select photo_6, one of the entries whose caption differs between the English and Chinese atlases.
+    if (s_frames == 45 && mode == "photos" && Game1::GameManager->InGameOverlay->_photoOverlay)
+        Game1::GameManager->InGameOverlay->_photoOverlay->_cursorIndex = 5;
     // "powtest": Mute Powerups on, pick up a Piece of Power, log the music state
     if (mode == "powtest" && s_frames == 60) {
         ::ProjectZ::InGame::Things::GameSettings::MutePowerups = std::getenv("POW_UNMUTED") == nullptr;
