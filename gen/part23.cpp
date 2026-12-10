@@ -5723,7 +5723,20 @@ auto ::ProjectZ::InGame::Screens::IntroScreen::RefreshIntroResources() -> void {
     auto* logo1 = findChinese(__S(3716));
     auto* dx = findChinese(__S(3717));
     if (logo0 && logo1 && dx) {
-        this->_spriteLogo0 = logo0;
+        // The Chinese logo's (R) mark sits in the last column of the 128 px sprite; give the
+        // entry two transparent columns of margin so no sampling edge can clip it.
+        auto widen = [](::ProjectZ::InGame::Graphics::DictAtlasEntry* e, int px) -> ::ProjectZ::InGame::Graphics::DictAtlasEntry* {
+            auto* n = ::System::gc_new<::ProjectZ::InGame::Graphics::DictAtlasEntry>();
+            n->Texture = e->Texture;
+            n->SourceRectangle = e->SourceRectangle;
+            n->ScaledRectangle = e->ScaledRectangle;
+            n->Origin = e->Origin;
+            n->TexelScale = e->TexelScale;
+            n->SourceRectangle.Width += px;
+            n->ScaledRectangle.Width += px * (e->TexelScale > 0 ? e->TexelScale : 1);
+            return n;
+        };
+        this->_spriteLogo0 = widen(logo0, 2);
         this->_spriteLogo1 = logo1;
         this->_spriteDX = dx;
     }
