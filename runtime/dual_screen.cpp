@@ -17,6 +17,7 @@
 
 #include "dual_screen.h"
 #include "cn_font.h"
+#include "cn_terms.h"
 #include "types.h"
 #include "plat.h"
 
@@ -295,15 +296,15 @@ String* uiCnStr(const char* key, const char* fallback = nullptr) {
         if (std::strncmp(key, "map_level_", 10) == 0 && value->s.compare(0, 6, u"Level ") == 0) {
             const size_t end = value->s.find(u"--", 6);
             if (end != std::u16string::npos)
-                return String::New(u"第 " + value->s.substr(6, end - 6) + u" 座迷宫" + value->s.substr(end + 2));
+                return ::cn::terms(String::New(u"第 " + value->s.substr(6, end - 6) + u" 座迷宫" + value->s.substr(end + 2)));
         }
         if (!fallback || std::any_of(value->s.begin(), value->s.end(), [](char16_t c) {
             return c >= 0x3400 && c <= 0x9fff;
-        })) return value;
+        })) return ::cn::terms(value);
     }
     if (!fallback && lang && lang->_languageStrings && lang->_languageStrings->get_Length() != 0 &&
-        lang->_languageStrings->at(0)->TryGetValue(strKey, value) && value) return value;
-    return managed(fallback ? fallback : "");
+        lang->_languageStrings->at(0)->TryGetValue(strKey, value) && value) return ::cn::terms(value);
+    return ::cn::terms(managed(fallback ? fallback : ""));
 }
 
 // Legacy settings helpers still consume the live language; the current layout

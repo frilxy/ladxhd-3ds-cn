@@ -71,7 +71,7 @@ const char* itemName(const std::string& k) {
         {"sword1", "剑"}, {"sword2", "可湖霖之剑"}, {"shield", "盾"}, {"mirrorShield", "镜盾"},
         {"feather", "洛克鸟的羽毛"}, {"stonelifter", "力量手镯"}, {"stonelifter2", "强力手镯"},
         {"pegasusBoots", "天马之鞋"}, {"shovel", "铁铲"}, {"magicRod", "魔术杖"}, {"hookshot", "钩索"},
-        {"boomerang", "回旋镖"}, {"ocarina", "陶笛"}, {"bow", "弓箭"}, {"bomb", "炸弹"}, {"powder", "魔法粉"},
+        {"boomerang", "回旋镖"}, {"ocarina", "笛子"}, {"bow", "弓箭"}, {"bomb", "炸弹"}, {"powder", "魔法粉"},
         {"flippers", "灯鱼怪蛙鞋"}, {"potion", "秘密药品"}, {"toadstool", "酣睡菇"},
     };
     for (auto& n : names) if (k == n[0]) return n[1];

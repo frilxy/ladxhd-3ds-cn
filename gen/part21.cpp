@@ -1,6 +1,7 @@
 // Generated. Do not edit.
 #include "types_impl.h"
 #include <cstdio>
+#include "cn_terms.h"
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -4061,6 +4062,7 @@ auto ::ProjectZ::InGame::Things::Language::GetString(::System::String* strKey, :
         if (this->CurrentLanguageCode) {
             const auto& code = this->CurrentLanguageCode->s;
             if (code == u"chn" || code == u"eng") value = applyDualScreenControls(strKey, value, code == u"chn");
+            if (code == u"chn") value = ::cn::terms(value);
         }
         if ((!skipReplaceTag))
         {
