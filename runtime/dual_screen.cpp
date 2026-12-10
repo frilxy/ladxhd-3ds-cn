@@ -1351,6 +1351,8 @@ String* placeString(int x, int y) {
     String* dialogKey = (o && o->_mapOverlay && o->_mapOverlay->_mapDialog) ? o->_mapOverlay->_mapDialog->at(y, x) : nullptr;
     std::string k = dialogKey ? dialogKey->utf8() : std::string("map_tal_tal");
     for (auto& r : kOwlRedirect) if (k == r[0]) k = r[1];
+    // The photo booth uses a prompt as its room text; the strip needs the place it stands in.
+    if (k == "map_photo_both") k = "map_mabe_village";
     return uiCnStr(k.c_str());
 }
 
