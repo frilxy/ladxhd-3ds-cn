@@ -148,11 +148,11 @@ bool isSaveLikePath(const std::string& p) {
            low.find("advanced") != std::string::npos;
 }
 
-// Language suffixes whose localized PNGs are not loaded on the 3DS (linear memory); only the base
-// (English) and _por textures exist there. Also used to hide those languages in the bottom-screen
-// language selector (System::Port3dsLanguageAvailable).
+// Language suffixes whose localized PNGs are not loaded on the 3DS (linear memory). The Chinese
+// fork loads _chn art because its language pack (ui/photos/intro) is installed; other languages
+// only keep the base (English) textures. Also used by System::Port3dsLanguageAvailable.
 constexpr const char* kSkipped3dsLangTags[] = {
-    "_chn", "_deu", "_esp", "_fre", "_ind", "_ita", "_rus", "_swe"
+    "_deu", "_esp", "_fre", "_ind", "_ita", "_rus", "_swe"
 };
 
 #ifdef __3DS__
@@ -163,8 +163,6 @@ bool isSkipped3dsLocalizedPng(const std::string& p) {
     if (low.size() < 4 || low.compare(low.size() - 4, 4, ".png") != 0) return false;
     auto slash = low.rfind('/');
     std::string base = (slash == std::string::npos) ? low : low.substr(slash + 1);
-    // The Chinese title logo is the sole localized PNG loaded by the CN fork.
-    if (base == "intro_chn.png") return false;
     for (const char* tag : kSkipped3dsLangTags) {
         if (base.find(tag) != std::string::npos) return true;
     }

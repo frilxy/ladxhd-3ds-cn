@@ -568,7 +568,7 @@ void drawCardFor(DrawCtx& d, MainMenuPage* p, int i) {
     itemCell(d, sv->SwordLevel2 ? "sword2" : "sword1", 40, 112);
     itemCell(d, sv->MirrorShield ? "mirrorShield" : "shield", 64, 112);
     // Instruments.
-    PS_LIT(lInst, "海妖乐器");
+    PS_LIT(lInst, "瑟莲的乐器");
     say(d, str(lInst), 168, 104, TXT2);
     int n = 0;
     for (int k = 0; k < 8; ++k) if (sv->Instruments && k < sv->Instruments->get_Length() && sv->Instruments->at(k)) ++n;

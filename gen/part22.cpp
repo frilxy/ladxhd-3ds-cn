@@ -1,5 +1,6 @@
 // Generated. Do not edit.
 #include "types_impl.h"
+#include <cstdio>
 namespace plat { bool tune(const char*); }
 // ---- GameBoyCPU.cs
 auto ::GBSPlayer::GameBoyCPU::__ctor(::GBSPlayer::GeneralMemory* memory, ::GBSPlayer::Cartridge* cartridge, ::GBSPlayer::Sound* gbSound) -> ::GBSPlayer::GameBoyCPU* {
@@ -2263,8 +2264,8 @@ auto ::ProjectZ::InGame::Graphics::Resources::LoadTextures(::Microsoft::Xna::Fra
     ::ProjectZ::InGame::Graphics::Resources::LoadTexture(::ProjectZ::InGame::Graphics::Resources::SprGameSequences, ::System::IO::Path::Combine(::ProjectZ::InGame::Things::Values::PathDataFolder, __S(2958), __S(2959)));
     ::ProjectZ::InGame::Graphics::Resources::LoadTexture(::ProjectZ::InGame::Graphics::Resources::SprGameSequencesFinal, ::System::IO::Path::Combine(::ProjectZ::InGame::Things::Values::PathDataFolder, __S(2958), __S(2960)));
     ::ProjectZ::InGame::Graphics::Resources::LoadTexture(::ProjectZ::InGame::Graphics::Resources::SprPhotosEng, ::System::IO::Path::Combine(::ProjectZ::InGame::Things::Values::PathDataFolder, __S(2961), __S(2962)));
-#ifndef __3DS__
     ::ProjectZ::InGame::Graphics::Resources::TryLoadTextures(::ProjectZ::InGame::Graphics::Resources::SprPhotosChn, ::System::IO::Path::Combine(::ProjectZ::InGame::Things::Values::PathDataFolder, __S(2961), __S(2963)));
+#ifndef __3DS__
     ::ProjectZ::InGame::Graphics::Resources::TryLoadTextures(::ProjectZ::InGame::Graphics::Resources::SprPhotosDeu, ::System::IO::Path::Combine(::ProjectZ::InGame::Things::Values::PathDataFolder, __S(2961), __S(2964)));
     ::ProjectZ::InGame::Graphics::Resources::TryLoadTextures(::ProjectZ::InGame::Graphics::Resources::SprPhotosEsp, ::System::IO::Path::Combine(::ProjectZ::InGame::Things::Values::PathDataFolder, __S(2961), __S(2965)));
     ::ProjectZ::InGame::Graphics::Resources::TryLoadTextures(::ProjectZ::InGame::Graphics::Resources::SprPhotosFre, ::System::IO::Path::Combine(::ProjectZ::InGame::Things::Values::PathDataFolder, __S(2961), __S(2966)));
@@ -2275,8 +2276,8 @@ auto ::ProjectZ::InGame::Graphics::Resources::LoadTextures(::Microsoft::Xna::Fra
     ::ProjectZ::InGame::Graphics::Resources::TryLoadTextures(::ProjectZ::InGame::Graphics::Resources::SprPhotosSwe, ::System::IO::Path::Combine(::ProjectZ::InGame::Things::Values::PathDataFolder, __S(2961), __S(2971)));
 #endif
     ::ProjectZ::InGame::Graphics::Resources::LoadTexture(::ProjectZ::InGame::Graphics::Resources::SprPhotosEngRedux, ::System::IO::Path::Combine(::ProjectZ::InGame::Things::Values::PathDataFolder, __S(2961), __S(2972)));
-#ifndef __3DS__
     ::ProjectZ::InGame::Graphics::Resources::TryLoadTextures(::ProjectZ::InGame::Graphics::Resources::SprPhotosChnRedux, ::System::IO::Path::Combine(::ProjectZ::InGame::Things::Values::PathDataFolder, __S(2961), __S(2973)));
+#ifndef __3DS__
     ::ProjectZ::InGame::Graphics::Resources::TryLoadTextures(::ProjectZ::InGame::Graphics::Resources::SprPhotosDeuRedux, ::System::IO::Path::Combine(::ProjectZ::InGame::Things::Values::PathDataFolder, __S(2961), __S(2974)));
     ::ProjectZ::InGame::Graphics::Resources::TryLoadTextures(::ProjectZ::InGame::Graphics::Resources::SprPhotosEspRedux, ::System::IO::Path::Combine(::ProjectZ::InGame::Things::Values::PathDataFolder, __S(2961), __S(2975)));
     ::ProjectZ::InGame::Graphics::Resources::TryLoadTextures(::ProjectZ::InGame::Graphics::Resources::SprPhotosFreRedux, ::System::IO::Path::Combine(::ProjectZ::InGame::Things::Values::PathDataFolder, __S(2961), __S(2976)));
@@ -2291,8 +2292,8 @@ auto ::ProjectZ::InGame::Graphics::Resources::LoadTextures(::Microsoft::Xna::Fra
     ::ProjectZ::InGame::Graphics::Resources::LoadTexture(__t2, ::System::IO::Path::Combine(::ProjectZ::InGame::Things::Values::PathDataFolder, __S(2982)));
 #ifdef __3DS__
     ::ProjectZ::InGame::Graphics::Resources::TextureList->set_Item(__S(2982), __t2);
-#else
     ::ProjectZ::InGame::Graphics::Resources::TryLoadTextures(_nullTex, ::System::IO::Path::Combine(::ProjectZ::InGame::Things::Values::PathDataFolder, __S(2983)));
+#else
     ::ProjectZ::InGame::Graphics::Resources::TryLoadTextures(_nullTex, ::System::IO::Path::Combine(::ProjectZ::InGame::Things::Values::PathDataFolder, __S(2984)));
     ::ProjectZ::InGame::Graphics::Resources::TryLoadTextures(_nullTex, ::System::IO::Path::Combine(::ProjectZ::InGame::Things::Values::PathDataFolder, __S(2985)));
     ::ProjectZ::InGame::Graphics::Resources::TryLoadTextures(_nullTex, ::System::IO::Path::Combine(::ProjectZ::InGame::Things::Values::PathDataFolder, __S(2986)));
@@ -2451,6 +2452,14 @@ auto ::ProjectZ::InGame::Graphics::Resources::LoadTextures(::Microsoft::Xna::Fra
     ::ProjectZ::InGame::Graphics::Resources::ShockShader1->FloatParameter->Add(__S(2789), 0.35f);
     ::ProjectZ::InGame::Graphics::Resources::ShockShader1->FloatParameter->Add(__S(3093), 0.625f);
     ::Microsoft::Xna::Framework::Graphics::Texture2D::LogTexturePackStats("LoadTextures"); // runtime: texture pack accounting for the boot log
+    {
+        char l[128];
+        std::snprintf(l, sizeof l, "[cn] localized atlas entries=%d redux=%d photos=%d/%d",
+                      SpriteAtlasChn ? SpriteAtlasChn->get_Count() : 0,
+                      SpriteAtlasChnRedux ? SpriteAtlasChnRedux->get_Count() : 0,
+                      SprPhotosChn != nullptr, SprPhotosChnRedux != nullptr);
+        ::System::gc::memLogLine(l);
+    }
 }
 
 auto ::ProjectZ::InGame::Graphics::Resources::AddSoundEffect(::Microsoft::Xna::Framework::Content::ContentManager* content, ::System::String* fileName) -> void {
@@ -2488,9 +2497,13 @@ auto ::ProjectZ::InGame::Graphics::Resources::LoadTexturesFromFolder(::System::S
         })))))
     {
 #ifdef __3DS__
-        // Common atlases stay on the base language. Optional localized art loads explicitly.
-        if (!recurse && ::ProjectZ::InGame::Graphics::Resources::ParseAtlasTags(full).Item1 != ::ProjectZ::InGame::Graphics::Resources_AtlasLanguage::English)
-            continue;
+        // The Chinese fork preloads its own localized art; other languages stay on the base set.
+        if (!recurse) {
+            const auto lang = ::ProjectZ::InGame::Graphics::Resources::ParseAtlasTags(full).Item1;
+            if (lang != ::ProjectZ::InGame::Graphics::Resources_AtlasLanguage::English &&
+                lang != ::ProjectZ::InGame::Graphics::Resources_AtlasLanguage::Chinese)
+                continue;
+        }
 #endif
         ::System::String* textureName = ::System::IO::Path::GetFileName(full);
         {
@@ -2657,10 +2670,12 @@ auto ::ProjectZ::InGame::Graphics::Resources::SourceRectangle(::System::String* 
     return (::ProjectZ::InGame::Graphics::Resources::SpriteAtlas->TryGetValue(id, entry) ? entry->SourceRectangle : ::Microsoft::Xna::Framework::Rectangle::get_Empty());
 }
 
-// [cn] UI and game icons use stable atlas entries; localized bitmap lettering
-// is opt-in (e.g. IntroScreen's title), not a change to shared sprite lookups.
+// [cn] Sprites that ship in a Chinese atlas (ui/photo art) win; everything else falls back to the
+// base atlas, so icons that only exist in English never disappear.
 auto ::ProjectZ::InGame::Graphics::Resources::GetSpriteInternal(::System::String* id, bool variation) -> ::ProjectZ::InGame::Graphics::DictAtlasEntry* {
     ::ProjectZ::InGame::Graphics::DictAtlasEntry* sprite = nullptr;
+    auto* chinese = variation ? SpriteAtlasChnRedux : SpriteAtlasChn;
+    if (chinese && chinese->TryGetValue(id, sprite) && sprite && sprite->Texture && !sprite->Texture->disposed) return sprite;
     if (variation && SpriteAtlasRedux->TryGetValue(id, sprite) && sprite && sprite->Texture && !sprite->Texture->disposed) return sprite;
     if (SpriteAtlas->TryGetValue(id, sprite) && sprite && sprite->Texture && !sprite->Texture->disposed) return sprite;
     return nullptr;

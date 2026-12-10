@@ -71,7 +71,7 @@ const char* itemName(const std::string& k) {
         {"sword1", "剑"}, {"sword2", "可湖霖之剑"}, {"shield", "盾"}, {"mirrorShield", "镜盾"},
         {"feather", "洛克鸟的羽毛"}, {"stonelifter", "力量手镯"}, {"stonelifter2", "强力手镯"},
         {"pegasusBoots", "天马之鞋"}, {"shovel", "铁铲"}, {"magicRod", "魔术杖"}, {"hookshot", "钩索"},
-        {"boomerang", "回旋镖"}, {"ocarina", "陶笛"}, {"bow", "弓箭组合"}, {"bomb", "炸弹"}, {"powder", "魔法粉"},
+        {"boomerang", "回旋镖"}, {"ocarina", "陶笛"}, {"bow", "弓箭"}, {"bomb", "炸弹"}, {"powder", "魔法粉"},
         {"flippers", "灯鱼怪蛙鞋"}, {"potion", "秘密药品"}, {"toadstool", "酣睡菇"},
     };
     for (auto& n : names) if (k == n[0]) return n[1];
@@ -80,7 +80,7 @@ const char* itemName(const std::string& k) {
 
 const char* const kInstrument[8] = {"满月小提琴", "海螺号角", "海百合铃铛", "浪涛竖琴",
                                     "暴风马林巴琴", "珊瑚三角铁", "夕静风琴", "远雷鼓"};
-const char* const kTrade[14] = {"耀西娃娃", "缎带", "狗粮", "香蕉", "棒子", "蜂巢", "凤梨",
+const char* const kTrade[14] = {"耀西娃娃", "缎带", "狗食", "香蕉", "棒子", "蜂巢", "凤梨",
                                 "朱槿", "山羊的信", "扫把", "钓钩", "项链", "人鱼鳞片", "透视镜"};
 
 const char* const kTradeKey[14] = {"trade0", "trade1", "trade2", "trade3", "trade4", "trade5", "trade6",
