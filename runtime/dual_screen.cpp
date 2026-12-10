@@ -2988,6 +2988,19 @@ void drawTop() {
     const bool drawPs = (g_mode == Mode::Menu && ps::S.active);
     const bool drawPause = (g_mode == Mode::Game && la::pauseOpen());
     const bool drawSet = (g_mode == Mode::Game && g_tab == Tab::Settings && !la::pauseOpen());
+    if (g_scenario == "photos") {
+        // Test-only: prove which atlas GetPhotoSprite resolves to.
+        static DrawCtx dbg;
+        dbg.sb = Game1::SpriteBatch;
+        dbg.white = Resources::SprWhite;
+        dbg.hasMat = false;
+        dbg.scissor = false;
+        dbg.open = false;
+        if (GraphicsDevice::instance) GraphicsDevice::instance->SetRenderTarget(nullptr);
+        dbg.begin();
+        if (auto* sp = Resources::GetPhotoSprite(managed("photo_7"))) dbg.atlas(sp, 16, 16, 1);
+        if (auto* sp = Resources::GetPhotoSprite(managed("photo_8"))) dbg.atlas(sp, 184, 16, 1);
+    }
     if (!drawPs && !drawPause && !drawSet) return;
     if (GraphicsDevice::instance) GraphicsDevice::instance->SetRenderTarget(nullptr);
     static DrawCtx c;
@@ -2996,12 +3009,6 @@ void drawTop() {
     c.hasMat = false;
     c.scissor = false;
     c.open = false;
-    if (g_scenario == "photos") {
-        // Test-only: prove which atlas GetPhotoSprite resolves to.
-        c.begin();
-        if (auto* sp = Resources::GetPhotoSprite(managed("photo_7"))) c.atlas(sp, 16, 16, 1);
-        if (auto* sp = Resources::GetPhotoSprite(managed("photo_8"))) c.atlas(sp, 184, 16, 1);
-    }
     if (drawPs) ps::drawTopCard(c);
     else if (drawPause) la::drawPauseTopCard(c);
     else if (drawSet) sv9::drawTop(c);
