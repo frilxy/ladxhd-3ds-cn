@@ -5736,7 +5736,15 @@ auto ::ProjectZ::InGame::Screens::IntroScreen::RefreshIntroResources() -> void {
             n->ScaledRectangle.Width += px * (e->TexelScale > 0 ? e->TexelScale : 1);
             return n;
         };
-        this->_spriteLogo0 = widen(logo0, 2);
+        this->_spriteLogo0 = widen(logo0, 8);
+        {
+            char l[192];
+            std::snprintf(l, sizeof l, "[cn] logo src=%d,%d %dx%d scaled=%d,%d %dx%d texel=%d tex=%dx%d",
+                logo0->SourceRectangle.X, logo0->SourceRectangle.Y, logo0->SourceRectangle.Width, logo0->SourceRectangle.Height,
+                logo0->ScaledRectangle.X, logo0->ScaledRectangle.Y, logo0->ScaledRectangle.Width, logo0->ScaledRectangle.Height,
+                logo0->TexelScale, texture->w, texture->h);
+            ::System::gc::memLogLine(l);
+        }
         this->_spriteLogo1 = logo1;
         this->_spriteDX = dx;
     }
