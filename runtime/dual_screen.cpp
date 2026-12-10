@@ -2633,6 +2633,16 @@ void testLate() {
         ::ProjectZ::InGame::Overlay::AchievementOverlay::Push(1);
     }
     if (s_frames == 60 && mode == "map_hint") Game1::GameManager->StartDialog(managed("dmap"));
+
+    // Unlock the photo album and open it so the Chinese photo atlas can be checked.
+    if (s_frames == 40 && mode == "photos") {
+        for (int i = 1; i <= 12; ++i) {
+            char k[16];
+            std::snprintf(k, sizeof k, "photo_%d", i);
+            Game1::GameManager->SaveManager->SetString(String::FromUtf8(k), String::FromUtf8("1"));
+        }
+        Game1::GameManager->InGameOverlay->OpenPhotoOverlay();
+    }
     // "powtest": Mute Powerups on, pick up a Piece of Power, log the music state
     if (mode == "powtest" && s_frames == 60) {
         ::ProjectZ::InGame::Things::GameSettings::MutePowerups = std::getenv("POW_UNMUTED") == nullptr;
