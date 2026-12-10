@@ -32,4 +32,19 @@ constexpr Term kTerms[] = {
     }
     return changed ? ::System::String::New(std::move(text)) : s;
 }
+
+::System::String* levelName(::System::String* s) {
+    if (!s) return s;
+    std::u16string text = s->s;
+    const auto space = [](char16_t c) { return c == u' ' || c == u'\n' || c == u'\r' || c == u'\t' || c == u'\u3000'; };
+    size_t pos = text.find(u"--");
+    if (pos == std::u16string::npos && text.compare(0, 6, u"Level ") == 0) pos = 5;  // no separator: drop the word only
+    else if (pos != std::u16string::npos) pos += 2;
+    else pos = 0;
+    size_t begin = pos;
+    while (begin < text.size() && space(text[begin])) ++begin;
+    size_t end = text.size();
+    while (end > begin && space(text[end - 1])) --end;
+    return ::System::String::New(text.substr(begin, end - begin));
+}
 } // namespace cn

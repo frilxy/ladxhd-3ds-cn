@@ -6,4 +6,6 @@ namespace cn {
 // translation. Only Chinese strings are touched; ASCII, tags and the rest of
 // the sentence are left alone.
 ::System::String* terms(::System::String* s);
+// Dungeon labels: "Level 1--\n\n     长尾大空洞" -> "长尾大空洞".
+::System::String* levelName(::System::String* s);
 }

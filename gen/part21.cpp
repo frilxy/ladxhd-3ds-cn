@@ -4062,7 +4062,10 @@ auto ::ProjectZ::InGame::Things::Language::GetString(::System::String* strKey, :
         if (this->CurrentLanguageCode) {
             const auto& code = this->CurrentLanguageCode->s;
             if (code == u"chn" || code == u"eng") value = applyDualScreenControls(strKey, value, code == u"chn");
-            if (code == u"chn") value = ::cn::terms(value);
+            if (code == u"chn") {
+                if (strKey->s.compare(0, 10, u"map_level_") == 0) value = ::cn::levelName(value);
+                value = ::cn::terms(value);
+            }
         }
         if ((!skipReplaceTag))
         {

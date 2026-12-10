@@ -293,11 +293,7 @@ String* uiCnStr(const char* key, const char* fallback = nullptr) {
         // fallback in that case (numeric/ASCII-only labels use the fallback too).
         // The shipped Chinese dungeon names retain an English "Level N--"
         // first line. Keep the actual dungeon name and replace only that prefix.
-        if (std::strncmp(key, "map_level_", 10) == 0 && value->s.compare(0, 6, u"Level ") == 0) {
-            const size_t end = value->s.find(u"--", 6);
-            if (end != std::u16string::npos)
-                return ::cn::terms(String::New(u"第 " + value->s.substr(6, end - 6) + u" 座迷宫" + value->s.substr(end + 2)));
-        }
+        if (std::strncmp(key, "map_level_", 10) == 0) return ::cn::levelName(value);
         if (!fallback || std::any_of(value->s.begin(), value->s.end(), [](char16_t c) {
             return c >= 0x3400 && c <= 0x9fff;
         })) return ::cn::terms(value);
