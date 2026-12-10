@@ -13,7 +13,6 @@ struct Term {
 // where the two disagree. Longest entries first so a phrase is not half-replaced.
 constexpr Term kTerms[] = {
     {u"\n\n当心恶犬！", u""},                 // map_madam_meow: the place name is 喵喵夫人的家
-    {u"古怪崔西的药店", u"古怪崔西的家"},     // Place52
     {u"狗粮", u"狗食"},                       // Item48
     {u"陶笛", u"笛子"},                       // Item64
 };
