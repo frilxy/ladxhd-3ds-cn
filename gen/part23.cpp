@@ -5715,9 +5715,15 @@ auto ::ProjectZ::InGame::Screens::IntroScreen::RefreshIntroResources() -> void {
     if (!texture || texture->disposed || !texture->tex) return;
     auto findChinese = [texture](::System::String* key) -> ::ProjectZ::InGame::Graphics::DictAtlasEntry* {
         ::ProjectZ::InGame::Graphics::DictAtlasEntry* entry = nullptr;
-        if (!Resources::SpriteAtlasChn->TryGetValue(::System::String::Concat(key, __S(3739)), entry) || !entry || entry->Texture != texture) return nullptr;
-        const auto& r = entry->ScaledRectangle;
-        return (r.X >= 0 && r.Y >= 0 && r.Width > 0 && r.Height > 0 && r.get_Right() <= texture->w && r.get_Bottom() <= texture->h) ? entry : nullptr;
+        // The intro atlas may key its entries with the language tag ("..._chn") or without it.
+        for (int pass = 0; pass < 2; ++pass) {
+            auto* id = pass == 0 ? ::System::String::Concat(key, __S(3739)) : key;
+            if (!Resources::SpriteAtlasChn->TryGetValue(id, entry) || !entry || entry->Texture != texture) { entry = nullptr; continue; }
+            const auto& r = entry->ScaledRectangle;
+            if (r.X >= 0 && r.Y >= 0 && r.Width > 0 && r.Height > 0 && r.get_Right() <= texture->w && r.get_Bottom() <= texture->h) return entry;
+            entry = nullptr;
+        }
+        return nullptr;
     };
     auto* logo0 = findChinese(__S(3715));
     auto* logo1 = findChinese(__S(3716));
