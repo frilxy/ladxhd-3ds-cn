@@ -2996,6 +2996,12 @@ void drawTop() {
     c.hasMat = false;
     c.scissor = false;
     c.open = false;
+    if (g_scenario == "photos") {
+        // Test-only: prove which atlas GetPhotoSprite resolves to.
+        c.begin();
+        if (auto* sp = Resources::GetPhotoSprite(managed("photo_7"))) c.atlas(sp, 16, 16, 1);
+        if (auto* sp = Resources::GetPhotoSprite(managed("photo_8"))) c.atlas(sp, 184, 16, 1);
+    }
     if (drawPs) ps::drawTopCard(c);
     else if (drawPause) la::drawPauseTopCard(c);
     else if (drawSet) sv9::drawTop(c);
