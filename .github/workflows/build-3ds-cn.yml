@@ -29,11 +29,11 @@ jobs:
         run: |
           test "$(od -An -N4 -t x1 ladxhd3ds.3dsx | tr -d ' \n')" = 33445358
           mkdir -p out
-          cp ladxhd3ds.3dsx out/ladxhd-3ds-0.9.0-cn.3dsx
+          cp ladxhd3ds.3dsx out/ladxhd-3ds-0.9.1-cn.3dsx
       - uses: actions/upload-artifact@v4
         with:
-          name: ladxhd-3ds-0.9.0-cn-3dsx
-          path: out/ladxhd-3ds-0.9.0-cn.3dsx
+          name: ladxhd-3ds-0.9.1-cn-3dsx
+          path: out/ladxhd-3ds-0.9.1-cn.3dsx
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
@@ -74,9 +74,9 @@ jobs:
           test -s build-3ds/ladxhd3ds.smdh
           make -f Makefile.3ds -o build-3ds/ladxhd3ds.elf -o build-3ds/ladxhd3ds.smdh cia-ci
           mkdir -p out
-          cp ladxhd3ds.cia out/ladxhd-3ds-0.9.0-cn.cia
+          cp ladxhd3ds.cia out/ladxhd-3ds-0.9.1-cn.cia
       - uses: actions/upload-artifact@v4
         with:
-          name: ladxhd-3ds-0.9.0-cn-cia
-          path: out/ladxhd-3ds-0.9.0-cn.cia
+          name: ladxhd-3ds-0.9.1-cn-cia
+          path: out/ladxhd-3ds-0.9.1-cn.cia
           if-no-files-found: error
