@@ -5,7 +5,7 @@ Compact 3-layer transparent-background diorama built 100% from real HD intro
 sprites (Data/Intro/intro.png + waves.png):
   Layer 1 (Z = -1.5): Mt. Tamaranch + cloud ring + intact pixel-art Wind Fish's Egg
   Layer 2 (Z =  0.0): Koholint shore (palms, sand, surf waves) + Link & Marin
-  Layer 3 (Z = +1.5): THE LEGEND OF ZELDA — LINK'S AWAKENING DX HD logo
+  Layer 3 (Z = +1.5): THE LEGEND OF ZELDA — LINK'S AWAKENING logo + "DS HD" (the port's name)
 
 usage: make_scene.py <HD Data/Intro dir> <out.glb> [preview_dark.png] [preview_light.png]
 """
@@ -168,12 +168,52 @@ def shore_art():
     out = add_outline(out, DARK_OUT)
     return out.crop(out.getbbox())
 
-# ---------------------------------------------------------------- layer 3: ZELDA Link's Awakening DX HD logo
+# ---------------------------------------------------------------- layer 3: ZELDA Link's Awakening DS HD logo
+
+# The port is named "Link's Awakening DS HD": the gold X of the HD's "DX" badge
+# (x 14-29, y 0-17 of the 44x38 sprite) is replaced by this S, drawn in the same
+# style (a = black outline, b = gold, c = shade). The HD box below starts at y 19.
+S_GLYPH = """
+....aaaaaaaaa...
+...abbbbbbbbbaa.
+..abbbbaaaacbbba
+.abbba.....acbba
+.abbba......abba
+.abbbba......aa.
+..abbbbbaa......
+...acbbbbbaaa...
+....aacbbbbbbaa.
+......aaacbbbbba
+.........acbbbba
+.aa........abbba
+abba.......abbba
+abbca.....acbbba
+abbbcaaaaacbbba.
+.abbbbbbbbbbbba.
+..aabbbbbbbbaa..
+....aaaaaaaa....
+""".split()
+
+def dx_to_ds(dx):
+    pal = {}
+    for y in range(18):
+        for x in range(14, 30):
+            p = dx.getpixel((x, y))
+            if p[3]:
+                k = "a" if p[:3] == (0, 0, 0) else ("b" if sum(p[:3]) > 450 else "c")
+                pal.setdefault(k, p)
+    out = dx.copy()
+    out.paste((0, 0, 0, 0), (14, 0, 30, 18))
+    for y, row in enumerate(S_GLYPH):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                out.putpixel((14 + x, y), pal[ch])
+    return out
 
 def logo_art():
     zelda = sub(1, 1, 126, 56)
     text = sub(128, 1, 126, 56)
-    dx = sub(682, 282, 44, 38)
+    dx = dx_to_ds(sub(682, 282, 44, 38))
 
     rows = [y for y in range(text.height) if any(text.getpixel((x, y))[3] for x in range(text.width))]
     split = next(y for a, y in zip(rows, rows[1:]) if y - a > 3)
@@ -187,11 +227,11 @@ def logo_art():
     # Keep DX and HD in their original gold/white + black outline; only make the tiny TM
     # glyph legible on dark themes.
     dx_l = dx.copy()
-    tm = recolor_dark_to_light(dx.crop((26, 0, dx.width, 14)))
-    dx_l.paste((0, 0, 0, 0), (26, 0, dx.width, 14))
+    tm = recolor_dark_to_light(dx.crop((30, 0, dx.width, 14)))
+    dx_l.paste((0, 0, 0, 0), (30, 0, dx.width, 14))
     dx_o = Image.new("RGBA", (dx.width + 2, dx.height + 2), (0, 0, 0, 0))
     dx_o.paste(dx_l, (1, 1))
-    dx_o.alpha_composite(tm, (26, 0))
+    dx_o.alpha_composite(tm, (30, 0))
 
     W = max(zelda.width, top_l.width, bot_l.width) + 4
     H = top_l.height + 2 + zelda.height + 2 + bot_l.height

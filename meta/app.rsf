@@ -1,4 +1,4 @@
-# makerom RSF for Link's Awakening DX HD (3DS) — title ID 000400000C8A2D00
+# makerom RSF for Link's Awakening DS HD (3DS port of LADX HD) — title ID 000400000C8A2D00
 BasicInfo:
   Title                   : "LADXHD3DS"
   ProductCode             : "CTR-H-LADXHD"

@@ -3,6 +3,7 @@
 #include "system.h"
 #include "xna.h"
 #include "plat.h"
+#include "save_swap.h"
 namespace mappack { bool read(const std::string& resolved, std::vector<uint8_t>& out); void forget(const std::string& resolved); }   // [mappack] mappack.cpp
 
 #include <algorithm>
@@ -470,8 +471,7 @@ void dwPerform(const DeferredWrite& j) {
         bool ok = j.bytes.empty() || std::fwrite(j.bytes.data(), 1, j.bytes.size(), f) == j.bytes.size();
         ok = (std::fclose(f) == 0) && ok;
         if (!ok) continue;
-        ::unlink(j.fin.c_str());
-        if (::rename(j.tmp.c_str(), j.fin.c_str()) == 0) return;
+        if (saveswap::replace(j.tmp, j.fin)) return;     // crash-safe: see save_swap.h
     }
     std::fprintf(stderr, "deferred save failed: %s\n", j.fin.c_str());
 }
@@ -545,6 +545,11 @@ std::string resolvePath(String* path, bool forWrite) {
 }
 
 std::string resolvePathNow(String* path, bool forWrite) {
+    static const bool recovered = [] {      // before the game's first read of a save/settings file
+        saveswap::recover(saveRootStr());
+        return true;
+    }();
+    (void)recovered;
     if (!path) return "";
     std::string raw = normSlashes(path->utf8());
     if (raw.empty()) return "";

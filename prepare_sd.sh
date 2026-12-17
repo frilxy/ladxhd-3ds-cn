@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the SD card folder for ladxhd-3ds from YOUR copy of Link's Awakening DX HD v2.0.6.
+# Builds the SD card folder for Link's Awakening DS HD (ladxhd-3ds) from YOUR copy of Link's Awakening DX HD v2.0.6.
 #
 #   ./prepare_sd.sh "<LADX HD folder>" [output folder]
 #

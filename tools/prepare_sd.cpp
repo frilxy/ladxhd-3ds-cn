@@ -340,7 +340,7 @@ int main(int argc, char** argv) {
 #endif
     if (argc < 2 || argc > 3) {
         std::printf(
-            "prepare_sd: builds the SD card folder for ladxhd-3ds.\n\n"
+            "prepare_sd: builds the SD card folder for Link's Awakening DS HD (3DS).\n\n"
 #ifdef _WIN32
             "Drag your \"Link's Awakening DX HD\" folder (the one with Data and Content)\n"
             "onto prepare_sd.exe, or run:  prepare_sd.exe \"<game folder>\" [output folder]\n");

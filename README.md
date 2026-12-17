@@ -8,10 +8,10 @@
 
 ## 上游说明
 
-A native Nintendo 3DS port of **Link's Awakening DX HD**, the fan-made PC remake, rebuilt around two screens:
+**Link's Awakening DS HD** is a native Nintendo 3DS port of *Link's Awakening DX HD*, the fan-made PC remake, rebuilt around two screens:
 the game plays on the top screen and the touch screen holds your items, map, quest progress and menus.
 
-**Beta 0.9.** Only the **New Nintendo 2DS XL** has been tested so far. See [Compatibility](#compatibility).
+**Beta 0.9.1.** Only the **New Nintendo 2DS XL** has been tested so far. See [Compatibility](#compatibility).
 
 **[See the showcase page](https://mbaliver.github.io/ladxhd-3ds/)**
 
@@ -79,7 +79,7 @@ Steps:
    FBI > *Remote Install* > *Scan QR Code* and scan this code (the console downloads the latest release over Wi-Fi):
 
    <img src="docs/screenshots/qr-cia.png" width="180" alt="QR code for FBI: latest ladxhd3ds.cia">
-5. Start **Link's Awakening DX HD** from the HOME Menu.
+5. Start **Link's Awakening DS HD** from the HOME Menu.
 
 Saves are stored in `sdmc:/3ds/ladxhd/save`.
 
@@ -138,3 +138,11 @@ How the source is laid out:
 - *Link's Awakening DX HD* is a fan remake developed by Bighead; this port is built on that work.
 - *The Legend of Zelda: Link's Awakening* is © Nintendo. This is an unofficial fan project, not affiliated
   with or endorsed by Nintendo. The game's data files are not distributed here: you must supply your own copy.
+
+## License
+
+This port follows the license status of the code it is built on. *Link's Awakening DX HD*
+([ladxhd_updated](https://gitlab.com/bighead.0/ladxhd_updated)) has no license file; its README invites
+people to fork the code and port it to other platforms, and this project is such a port. Until upstream adopts a
+license, this repository has none either: the code is published for reference, building and playing, and the
+same terms as upstream apply. If upstream adds a license, this port will adopt the same one.
