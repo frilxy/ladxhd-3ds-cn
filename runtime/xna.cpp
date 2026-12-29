@@ -1887,7 +1887,23 @@ Object* ContentManager::loadAsset(String* name, const std::type_info&) {
     }
 
     if (bytes.size() < 10 || bytes[0] != 'X' || bytes[1] != 'N' || bytes[2] != 'B') {
-        throw ::System::gc_new<::System::IO::InvalidDataException>(String::New(u"Invalid XNB header"));
+        // A stale/corrupt textures.pak or maps.pak can serve the wrong bytes. Retry the loose
+        // file (as prepared on the SD) before failing, and name the asset when it really is bad.
+        std::vector<uint8_t> loose;
+        bool reread = readFileBytes(fullPath, loose);
+        if (!reread) reread = readFileBytes(joinPath(base, xnbRel), loose);
+        if (reread && loose.size() >= 10 && loose[0] == 'X' && loose[1] == 'N' && loose[2] == 'B') {
+            bytes.swap(loose);
+            lazy = XnbLazyFile{};
+            std::fprintf(stderr, "[xnb] pack mismatch, reread %s after bad header\n", xnbRel.c_str());
+        } else {
+            std::fprintf(stderr, "[xnb] invalid header: %s (packed=%d loose=%d, first=%02x %02x %02x %02x)\n",
+                         rel.c_str(), (int)bytes.size(), (int)loose.size(),
+                         bytes.size() > 0 ? bytes[0] : 0, bytes.size() > 1 ? bytes[1] : 0,
+                         bytes.size() > 2 ? bytes[2] : 0, bytes.size() > 3 ? bytes[3] : 0);
+            throw ::System::gc_new<::System::IO::InvalidDataException>(
+                String::Concat(String::New(u"Invalid XNB header: "), String::FromUtf8(rel)));
+        }
     }
 
     uint8_t flags = bytes[5];
